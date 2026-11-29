@@ -89,6 +89,9 @@ export { set_input_frame_handler, type FrameInputHandler } from './input-events.
 export { create_interaction, input_token_interaction, type InteractionController, type InteractionHandlers,
   type InteractionEvent, type InteractionDetails, type InteractionKind, type InteractionSource, type InteractionExitReason } from './interaction.js';
 export { interaction, type InteractionOptions } from './actions/interaction.js';
+export { glide } from './actions/glide.js';
+export { glide_active, glide_click_suppressed, glide_enters_circle, register_glide_target, start_glide,
+  type GlideOptions, type GlideProps, type GlideEvent, type GlidePoint, type GlideReason } from './glide.js';
 export { default as SubKeyframe } from './components/SubKeyframe.svelte';
 export type { SubKeyframeContext, SubKeyframeItem, SubKeyframeController } from './subkeyframe.js';
 

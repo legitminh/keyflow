@@ -3,10 +3,12 @@
   import { active_input_frame } from '../input-frames.js';
   import { get_input_frame } from '../input-frame-context.js';
   import { normalize_slider_value, type SliderCoreProps, type SliderDirection } from '../slider.js';
+  import { glide as glideAction } from '../actions/glide.js';
+  import { glide_enters_circle, type GlidePoint } from '../glide.js';
 
   let { value = $bindable(0), min = 0, max = 100, step = 1, speed,
     orientation = 'horizontal', disabled = false, label = 'slider', valueText,
-    onchange, class: className = '' }: SliderCoreProps = $props();
+    onchange, glide = false, terminal = false, class: className = '' }: SliderCoreProps = $props();
   const frame = get_input_frame();
   const enabled = $derived(!disabled && $active_input_frame === frame);
   const rate = $derived(speed ?? (max - min) / 2);
@@ -71,12 +73,47 @@
   function cancel() { stop(); release(); }
   function move(event: PointerEvent) {
     if (!enabled || pointer !== event.pointerId) return;
+    set(at({ x: event.clientX, y: event.clientY }));
+  }
+  /** Value under a viewport point, along the track. */
+  function at(point: GlidePoint) {
     const rect = element.getBoundingClientRect();
     const length = orientation === 'horizontal' ? rect.width : rect.height;
-    if (!length) return;
-    const ratio = orientation === 'horizontal' ? (event.clientX - rect.left) / length : (rect.bottom - event.clientY) / length;
-    set(min + Math.max(0, Math.min(1, ratio)) * (max - min));
+    if (!length) return value;
+    const ratio = orientation === 'horizontal' ? (point.x - rect.left) / length : (rect.bottom - point.y) / length;
+    return min + Math.max(0, Math.min(1, ratio)) * (max - min);
   }
+  // Menu glide: a held cursor that touches the thumb binds to it and drags the value until it
+  // moves away from the track, perpendicular to it.
+  let bound = false;
+  function thumb() {
+    const rect = element.getBoundingClientRect();
+    const ratio = (normalize_slider_value(value, min, max, step) - min) / (max - min);
+    const node = element.querySelector<HTMLElement>('.thumb');
+    const radius = Math.max(16, (node?.offsetWidth ?? 16) / 2 + 10);
+    const center = orientation === 'horizontal'
+      ? { x: rect.left + ratio * rect.width, y: rect.top + rect.height / 2 }
+      : { x: rect.left + rect.width / 2, y: rect.bottom - ratio * rect.height };
+    return { rect, center, radius };
+  }
+  function bind(from: GlidePoint, to: GlidePoint) {
+    if (!enabled || pointer !== undefined) return false;
+    const { center, radius } = thumb();
+    if (!glide_enters_circle(from, to, center, radius)) return false;
+    stop();
+    bound = dragging = true;
+    return true;
+  }
+  function drag(point: GlidePoint) {
+    if (!enabled || !bound) return false;
+    const rect = element.getBoundingClientRect();
+    const across = orientation === 'horizontal' ? Math.abs(point.y - (rect.top + rect.height / 2)) : Math.abs(point.x - (rect.left + rect.width / 2));
+    const limit = Math.max(32, orientation === 'horizontal' ? rect.height : rect.width);
+    if (across > limit) return false;
+    set(at(point));
+    return true;
+  }
+  function unbind() { if (bound) { bound = false; if (pointer === undefined) dragging = false; } }
   function press(event: PointerEvent) {
     if (!enabled || pointer !== undefined || event.button !== 0) return;
     event.preventDefault();
@@ -107,6 +144,7 @@
   aria-valuetext={valueText?.(value)} aria-orientation={orientation} aria-disabled={!enabled}
   class="keyflow-slider-core {orientation} {className}" class:dragging
   style:--slider-position={`${position}%`}
+  use:glideAction={{ glide, terminal, disabled: !enabled, bind, drag, unbind }}
   onpointerdown={press} onpointermove={move}
   onpointerup={(event) => { if (pointer === event.pointerId) { move(event); release(); } }}
   onpointercancel={(event) => { if (pointer === event.pointerId) release(); }}

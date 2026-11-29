@@ -2,6 +2,8 @@
 <script lang="ts">
   import { input_token_interaction, type InteractionHandlers } from '../interaction.js';
   import { interaction } from '../actions/interaction.js';
+  import { glide as glideAction } from '../actions/glide.js';
+  import type { GlideProps } from '../glide.js';
   import type { Snippet } from 'svelte';
   import { onMount, untrack } from 'svelte';
 
@@ -15,7 +17,7 @@
   let {
     children = undefined,
     on_close = () => {}, disabled = false,
-    on_enter, on_exit, on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit,
+    on_enter, on_exit, on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, glide = false, terminal = false,
     priority = $bindable(),
     myToken = $bindable(),
     registered = true
@@ -26,7 +28,7 @@
     myToken?: InputToken;
     /** False lets a visibility wrapper manage registration. */
     registered?: boolean;
-  } & InteractionHandlers = $props();
+  } & InteractionHandlers & GlideProps = $props();
   let internalToken = $state<InputToken>({
     priority: 0,
     on_close: () => on_close?.(),
@@ -101,6 +103,7 @@
 {#if children}
   <button type="button" bind:this={element}
     use:interaction={{ controller: myToken ? input_token_interaction(myToken) : undefined, disabled: disabled || $active_input_frame !== frame }} disabled={disabled || $active_input_frame !== frame}
+    use:glideAction={{ glide, terminal, frame, disabled, trigger: (event) => { if (!disabled && myToken) frame.trigger(myToken, { source: 'pointer', pointer_type: event.pointer_type, pointer_id: event.pointer_id, original_event: event.original_event }); } }}
     onclick={() => { if (!disabled && myToken) frame.trigger(myToken, false); }} class="inline cursor-pointer">
     {@render children?.()}
   </button>

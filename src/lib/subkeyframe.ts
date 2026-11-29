@@ -22,6 +22,10 @@ export interface SubKeyframeItem extends InteractionHandlers {
   on_select?: (item: SubKeyframeItem, context: SubKeyframeContext) => void;
   /** Omit for the containing menu's closeOnSelect policy. */
   closeOnSelect?: boolean;
+  /** Menu glide: trigger when a held cursor glides onto the item (nested lists open). See docs/menu-glide.md. */
+  glide?: boolean;
+  /** Menu terminal: releasing a glide on the item selects it and closes the menu. */
+  terminal?: boolean;
   /** Nested lists get their own frame and Back behavior. */
   items?: readonly SubKeyframeItem[];
 }

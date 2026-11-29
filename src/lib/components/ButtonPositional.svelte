@@ -3,13 +3,14 @@
 -->
 <script lang="ts">
   import type { InteractionHandlers } from '../interaction.js';
+  import type { GlideProps } from '../glide.js';
   import type { Snippet } from 'svelte';
   let {
     children,
     on_close = () => {}, disabled = false,
-    on_enter, on_exit, on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit,
+    on_enter, on_exit, on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, glide = false, terminal = false,
     flood = false
-  }: { children?: Snippet; on_close?: () => void; disabled?: boolean; flood?: boolean } & InteractionHandlers = $props();
+  }: { children?: Snippet; on_close?: () => void; disabled?: boolean; flood?: boolean } & InteractionHandlers & GlideProps = $props();
 
   import InteractablePositional from './InteractablePositional.svelte';
   import ButtonDisplay from './ButtonDisplay.svelte';
@@ -18,6 +19,6 @@
   let positionalToken = $state<InputToken | undefined>();
 </script>
 
-<InteractablePositional bind:myToken={positionalToken} {on_close} {disabled} {on_enter} {on_exit} {on_pressed_down} {on_pressed_up} {on_cursor_enter} {on_cursor_exit}>
+<InteractablePositional bind:myToken={positionalToken} {on_close} {disabled} {on_enter} {on_exit} {on_pressed_down} {on_pressed_up} {on_cursor_enter} {on_cursor_exit} {glide} {terminal}>
   <ButtonDisplay token={positionalToken} {flood} {children} />
 </InteractablePositional>

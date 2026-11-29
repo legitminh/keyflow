@@ -1,6 +1,8 @@
 <script lang="ts">
   import { input_token_interaction, type InteractionHandlers } from '../interaction.js';
   import { interaction } from '../actions/interaction.js';
+  import { glide as glideAction } from '../actions/glide.js';
+  import type { GlideProps } from '../glide.js';
   import type { Snippet } from 'svelte';
   import type { Shortcut } from '../shortcuts.js';
   import { create_static_token, type StaticInputToken } from '../stores/static-input.js';
@@ -9,9 +11,9 @@
   import { get_input_frame } from '../input-frame-context.js';
   const frame = get_input_frame();
   const { static_input } = frame;
-  let { keys, on_close = () => {}, disabled = false, registered = true, on_enter, on_exit, on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, children, myToken = $bindable() }: {
+  let { keys, on_close = () => {}, disabled = false, registered = true, on_enter, on_exit, on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, glide = false, terminal = false, children, myToken = $bindable() }: {
     keys: Shortcut; on_close?: () => void; disabled?: boolean; registered?: boolean; children?: Snippet; myToken?: StaticInputToken;
-  } & InteractionHandlers = $props();
+  } & InteractionHandlers & GlideProps = $props();
   const token = create_static_token(() => on_close());
   token.on_enter = (event) => on_enter?.(event);
   token.on_pressed_down = (event) => (on_pressed_down ?? on_enter)?.(event);
@@ -28,6 +30,7 @@
 </script>
 
 <button type="button" use:interaction={{ controller: input_token_interaction(token), disabled: disabled || $active_input_frame !== frame }} disabled={disabled || $active_input_frame !== frame}
+  use:glideAction={{ glide, terminal, frame, disabled, trigger: (event) => { if (!disabled) frame.trigger(token, { source: 'pointer', pointer_type: event.pointer_type, pointer_id: event.pointer_id, original_event: event.original_event }); } }}
   onclick={() => { if (!disabled) frame.trigger(token, false); }} class="inline cursor-pointer"
   aria-describedby={descriptionId}>
   {@render children?.()}

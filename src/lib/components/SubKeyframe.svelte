@@ -10,6 +10,8 @@
   import type { Shortcut } from '../shortcuts.js';
   import type { SubKeyframeContext, SubKeyframeItem } from '../subkeyframe.js';
   import { interaction } from '../actions/interaction.js';
+  import { glide as glideAction } from '../actions/glide.js';
+  import { glide_click_suppressed, type GlideProps } from '../glide.js';
   import InputFrame from './InputFrame.svelte';
   import Button from './Button.svelte';
   import Camera from './scroll/vertical/Camera.svelte';
@@ -25,7 +27,8 @@
     enterTrigger, exitTrigger = 'escape', priority = 0, open = $bindable(false),
     disabled = false, registered = true, showTrigger = true, closeOnSelect = true, closeOnOutside = true,
     backLabel = 'back', presentation = 'inline', onopen, onclose, onselect, class: className = '',
-    on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, on_enter, on_exit
+    on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, on_enter, on_exit,
+    glide = false, terminal = false
   }: {
     label?: string; items?: readonly SubKeyframeItem[];
     /** Custom controls are automatically registered in this menu's frame. */
@@ -45,7 +48,7 @@
     onclose?: (context: SubKeyframeContext) => void;
     onselect?: (item: SubKeyframeItem, context: SubKeyframeContext) => void;
     class?: string;
-  } & InteractionHandlers = $props();
+  } & InteractionHandlers & GlideProps = $props();
 
   const parent = get_input_frame();
   const initialName = () => label;
@@ -126,7 +129,8 @@
     return { destroy: () => node.remove() };
   }
   function outside(event: MouseEvent) {
-    if (!event.isTrusted || !closeOnOutside || !included || event.button !== 0 || presentation === 'overlay') return;
+    // The click that ends a menu glide is not an outside click.
+    if (!event.isTrusted || glide_click_suppressed(event) || !closeOnOutside || !included || event.button !== 0 || presentation === 'overlay') return;
     const path = event.composedPath();
     if (path.includes(root) || (layer && path.includes(layer))) return;
     // Capture the click after its target is fixed, before its action runs. This
@@ -220,7 +224,7 @@
                 {exitTrigger} closeOnSelect={item.closeOnSelect ?? closeOnSelect} {closeOnOutside} {backLabel} {presentation} {onselect} {itemDisplay} triggerContent={content}
                 on_pressed_down={item.on_pressed_down} on_pressed_up={item.on_pressed_up}
                 on_cursor_enter={item.on_cursor_enter} on_cursor_exit={item.on_cursor_exit}
-                on_enter={item.on_enter} on_exit={item.on_exit} />
+                on_enter={item.on_enter} on_exit={item.on_exit} glide={item.glide} terminal={item.terminal} />
             {:else if item.keys !== undefined}
               <StaticButton {...item} registered={visibleItems.has(item.id ?? item)} keys={item.keys} on_close={() => select(item)} children={content} />
             {:else}
@@ -248,6 +252,8 @@
       aria-expanded={open} aria-controls={panelId} disabled={disabled || (!open && $active_input_frame !== parent)}
       use:visibility={{ onFullyVisible: () => triggerVisible = true, onHidden: () => triggerVisible = false }}
       use:interaction={{ controller: input_token_interaction(triggerToken), disabled: disabled || (!open && $active_input_frame !== parent) }}
+      use:glideAction={{ glide, terminal, frame: open ? undefined : parent, disabled: disabled || open,
+        trigger: (event) => { if (!included) parent.trigger(triggerToken, { source: 'pointer', pointer_type: event.pointer_type, pointer_id: event.pointer_id, original_event: event.original_event }); } }}
       onclick={() => { if (included) exit(); else parent.trigger(triggerToken, false); }}>
       {#snippet caption()}{#if triggerContent}{@render triggerContent(context)}{:else}{label}{/if}{/snippet}
       {#if enterTrigger === undefined}<ButtonDisplay token={automatic} children={caption} />

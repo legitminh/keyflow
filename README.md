@@ -130,6 +130,8 @@ Buttons, interactables and keyboard keys accept `on_pressed_down`, `on_pressed_u
 >Save</Button>
 ```
 
+**Menu glide.** Buttons, sliders, menu triggers and menu items accept `glide` and `terminal`. Press a glide control and keep holding: every glide control the cursor slides into is triggered and the menu stays open; releasing on a terminal control triggers it and closes the menu. Sliders bind to a held cursor that touches their thumb. Keyboard behavior is unchanged. See the [menu glide guide](docs/menu-glide.md) for converting existing controls and making custom ones, or run `/glide`.
+
 Keyboard components accept shared defaults and per-key overrides. The `interaction` action and `create_interaction()` controller support custom elements and adapters. See the [interaction guide](docs/interactions.md) for timing, cancellation and migration from the deprecated `on_enter`/`on_exit` callbacks, or run `/interactions`.
 
 ### Dropdowns and submenus

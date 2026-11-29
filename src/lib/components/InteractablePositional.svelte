@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
   import type { InteractionHandlers } from '../interaction.js';
+  import type { GlideProps } from '../glide.js';
   import type { Snippet } from 'svelte';
 
   import type { InputToken } from '../stores/input.js';
@@ -19,14 +20,14 @@
   let {
     children,
     on_close = () => {}, disabled = false,
-    on_enter, on_exit, on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit,
+    on_enter, on_exit, on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, glide = false, terminal = false,
     myToken = $bindable()
-  }: { children?: Snippet; on_close?: () => void; disabled?: boolean; myToken?: InputToken } & InteractionHandlers = $props();
+  }: { children?: Snippet; on_close?: () => void; disabled?: boolean; myToken?: InputToken } & InteractionHandlers & GlideProps = $props();
 
   let visible = $state(false);
 </script>
 
-<Interactable {on_close} {disabled} {on_enter} {on_exit} {on_pressed_down} {on_pressed_up} {on_cursor_enter} {on_cursor_exit} bind:myToken registered={visible}>
+<Interactable {on_close} {disabled} {on_enter} {on_exit} {on_pressed_down} {on_pressed_up} {on_cursor_enter} {on_cursor_exit} {glide} {terminal} bind:myToken registered={visible}>
   <div use:visibility={{ onFullyVisible: () => visible = true, onHidden: () => visible = false }}>
     {@render children?.()}
   </div>

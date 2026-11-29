@@ -25,6 +25,13 @@ export interface SliderCoreProps {
   /** Optional accessible value description, e.g. "50 percent". */
   valueText?: (value: number) => string;
   onchange?: (value: number) => void;
+  /**
+   * Menu glide: while a glide is held, touching the thumb binds the cursor to it; the value follows
+   * the cursor until it moves away perpendicular to the track. See docs/menu-glide.md.
+   */
+  glide?: boolean;
+  /** With `glide`: releasing while bound closes the menu. */
+  terminal?: boolean;
   class?: string;
 }
 export interface SliderProps extends Omit<SliderCoreProps, 'orientation'> {
