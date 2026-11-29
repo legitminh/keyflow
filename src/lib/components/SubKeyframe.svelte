@@ -26,7 +26,7 @@
   let { label = 'menu', items = [], children, triggerContent, itemDisplay,
     enterTrigger, exitTrigger = 'escape', priority = 0, open = $bindable(false),
     disabled = false, registered = true, showTrigger = true, closeOnSelect = true, closeOnOutside = true,
-    backLabel = 'back', presentation = 'inline', onopen, onclose, onselect, class: className = '',
+    backLabel = 'back', presentation = 'overlay', onopen, onclose, onselect, class: className = '',
     on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, on_enter, on_exit,
     glide = false, terminal = false
   }: {
@@ -39,9 +39,9 @@
     open?: boolean; disabled?: boolean; registered?: boolean; showTrigger?: boolean;
     closeOnSelect?: boolean; closeOnOutside?: boolean; backLabel?: string;
     /**
-     * `inline` opens the menu in place. `overlay` stacks it over the whole page like
-     * another page: it fills the viewport, scrolls vertically when long, and blocks
-     * the page underneath until a choice, Back or Escape.
+     * `overlay` (the default) stacks the menu over the whole page like another page:
+     * it fills the viewport, scrolls vertically when long, and blocks the page
+     * underneath until a choice, Back or Escape. `inline` opens the menu in place.
      */
     presentation?: 'inline' | 'overlay';
     onopen?: (context: SubKeyframeContext) => void;

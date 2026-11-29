@@ -1,6 +1,6 @@
 # Dropdowns, menus and SubKeyframe
 
-`SubKeyframe` supplies the common menu structure: a shortcut-enabled disclosure button, an item list below it, a private input frame, nested submenus, and a Back control. Opening masks the parent frame's bindings. Back or Escape returns to the previous frame, with focus restored to the menu's trigger.
+`SubKeyframe` supplies the common menu structure: a shortcut-enabled disclosure button, an item list that opens as a page over the current page, a private input frame, nested submenus, and a Back control. Opening masks the parent frame's bindings. Back or Escape returns to the previous frame, with focus restored to the menu's trigger.
 
 ```svelte
 <script lang="ts">
@@ -67,7 +67,7 @@ Omit `items` to supply the entire body with `children`. Regular Keyflow controls
 
 `bind:open` is synchronized with the actual stack, including external pops/resets. A menu stays open while a child masks it. Setting the binding opens/closes it under the same parent-frame gate. The rendered trigger receives return focus; without that trigger, focus returns to the external opener captured at entry.
 
-An outside mouse/touch click closes the open dropdown tree before the outside control's click action runs. It preserves the clicked target and does not steal its focus. `closeOnOutside={false}` opts out. Disabling or unmounting a menu closes its descendants and unregisters all owned bindings.
+For inline menus, an outside mouse/touch click closes the open dropdown tree before the outside control's click action runs. It preserves the clicked target and does not steal its focus. `closeOnOutside={false}` opts out. Disabling or unmounting a menu closes its descendants and unregisters all owned bindings.
 
 ## Props and item shape
 
@@ -86,7 +86,8 @@ An outside mouse/touch click closes the open dropdown tree before the outside co
 | `showTrigger` | `true`; hide for external openers. |
 | `closeOnSelect` | `true`; return to the parent before invoking a leaf selection callback. |
 | `closeOnOutside` | `true`; dismiss on an outside click/tap. |
-| `backLabel` | `'Back'`; text of the built-in return button. |
+| `backLabel` | `'back'`; text of the built-in return button. |
+| `presentation` | `'overlay'`; opens the menu as a full-viewport page. `'inline'` opens it in place. Nested lists inherit it. |
 | `onopen(context)`, `onclose(context)` | Actual inclusion/removal notifications, once per session. |
 | `onselect(item, context)` | Selection notification, also forwarded through declarative nested lists. |
 | Four press/cursor callbacks | Apply to the trigger; items can provide their own. |
@@ -119,16 +120,17 @@ Inline elements keep their normal layout space; reserve only UI that actually ov
 
 `Camera` and `ScrollIndicator` use their nearest input frame. `page_down`, `page_up` and `scroll_to` target the active frame's camera, falling back through the frame stack for frames without a camera. The legacy `state_viewport` and `y_pixels` exports continue to describe the root document. `Camera` accepts `class` and `worldClass` styling hooks; the default root classes remain `viewport` and `world`.
 
-## Overlay presentation
+## Overlay presentation (default)
 
-`presentation="overlay"` opens the menu as a page stacked over the current page instead of in place. Practices:
+Menus open as a page stacked over the current page. Pass `presentation="inline"` to open one in place instead. Practices:
 
-- Use it for choice lists, and for any list that may be longer than the space beside its trigger. Inline menus are for short menus only.
+- Keep the overlay default for menus and choice lists. Use inline only for a short menu with no submenus that fits beside its trigger, since inline panels leave the rest of the row unused.
 - The overlay is moved to `document.body`, so page transforms, sticky headers and `overflow` on ancestors cannot clip it. It covers the whole viewport, scrolls only vertically, and wraps long labels instead of widening.
 - It is modal: clicks on the page underneath do nothing, and the parent frame stays masked until an item is chosen or Back/Escape exits. `closeOnOutside` does not apply.
 - The menu's `label` is shown as its title, since the trigger is covered.
 - Nested lists inherit the presentation.
 
 ```svelte
-<SubKeyframe label="Language" presentation="overlay" items={languages} />
+<SubKeyframe label="language" items={languages} />
+<SubKeyframe label="view" presentation="inline" items={viewOptions} />
 ```
