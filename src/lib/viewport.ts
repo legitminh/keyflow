@@ -36,7 +36,8 @@ function covering(node: HTMLElement, bounds: ViewportBounds, padding = false) {
     if (!area(overlap)) continue;
     const hits = document.elementsFromPoint((overlap.left + overlap.right) / 2, (overlap.top + overlap.bottom) / 2);
     const cover = hits.findIndex((hit) => hit === overlay || overlay.contains(hit));
-    const target = hits.findIndex((hit) => (hit === node || node.contains(hit)) && hit !== overlay && !overlay.contains(hit));
+    // An ancestor painted above the overlay (such as a nested overlay page) lifts the node above it too.
+    const target = hits.findIndex((hit) => (hit === node || node.contains(hit) || hit.contains(node)) && hit !== overlay && !overlay.contains(hit));
     if (cover === -1 || (target !== -1 && target <= cover)) continue;
     if (padding && style.position === 'sticky' && node.contains(overlay)) continue;
     if (style.position === 'sticky') {

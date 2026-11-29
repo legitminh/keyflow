@@ -149,7 +149,7 @@ Keyboard components accept shared defaults and per-key overrides. The `interacti
 
 Each menu is a bounded scroll page with independent paging, visibility-gated items and parent scroll restoration. Fixed keyboards/navigation bars and sticky toolbars restrict the usable viewport; `scroll_obstruction` marks other overlaid UI.
 
-Pass `presentation="overlay"` for a choice list (a language, a theme, a long set of options). The menu then opens as a page stacked over the current page: it fills the viewport, scrolls vertically when long, never scrolls horizontally, and blocks the page underneath until a choice, Back or Escape. Use the default `inline` presentation only for short menus that fit beside their trigger.
+Menus open as pages by default (`presentation="overlay"`): each one is stacked over the current page, fills the viewport width, scrolls vertically when long, never scrolls horizontally, and blocks the page underneath until a choice, Back or Escape. Submenus open as further pages to any depth, and Escape/Back always returns one level. Pass `presentation="inline"` only for a short menu that should open in place beside its trigger.
 
 Use `children(context)` to append custom controls, `bind:open` for state, or `bind:this` for `enter()` / `exit()` / `toggle()`. See the [SubKeyframe guide](docs/subkeyframes.md) or run `/menus`.
 

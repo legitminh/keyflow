@@ -234,3 +234,26 @@ test('an overlay dropdown stacks over the page, scrolls vertically and blocks th
   await expect(stack(page)).toHaveText('root');
   await expect(page.getByLabel('Selected item')).toHaveText(/Language 40/);
 });
+
+test('menus open as overlay pages by default and nest to any depth with one-level returns', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 640 });
+  const overlays = page.locator('.subkeyframe-overlay');
+  await page.keyboard.press('t');
+  await expect(overlays).toHaveCount(1);
+  expect(await overlays.first().boundingBox()).toMatchObject({ x: 0, y: 0, width: 390, height: 640 });
+  await page.keyboard.press('d'); await page.keyboard.press('e');
+  await expect(stack(page)).toHaveText('root → Tools → Deeper → Deepest');
+  await expect(overlays).toHaveCount(3);
+  await expect(overlays.last().locator('.subkeyframe-title')).toHaveText('Deepest');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(stack(page)).toHaveText('root → Tools → Deeper');
+  await expect(page.getByRole('button', { name: 'Deepest', exact: true })).toBeFocused();
+  await page.keyboard.press('e'); await page.keyboard.press('b');
+  await expect(page.getByLabel('Selected item')).toHaveText('Bottom');
+  await expect(stack(page)).toHaveText('root → Tools → Deeper');
+  await overlays.last().getByRole('button', { name: /back$/ }).click();
+  await page.keyboard.press('Escape');
+  await expect(stack(page)).toHaveText('root');
+  await expect(overlays).toHaveCount(0);
+});

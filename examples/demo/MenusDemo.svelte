@@ -53,12 +53,12 @@
       <button onclick={() => items = items.filter((item) => item.id !== 'open')}>Remove item</button>
     </div>
     {#if mounted}
-      <SubKeyframe bind:this={menu} bind:open label="File" {items} {disabled} {showTrigger} {enterTrigger} {exitTrigger} {closeOnSelect} {closeOnOutside}
+      <SubKeyframe bind:this={menu} bind:open label="File" presentation="inline" {items} {disabled} {showTrigger} {enterTrigger} {exitTrigger} {closeOnSelect} {closeOnOutside}
         onopen={() => entries++} onclose={() => exits++}
         onselect={(item) => { selected = item.label; selections++; }}>
         {#snippet children(context)}
           <Button on_close={() => context.select({ label: 'Custom action' })}>Custom action</Button>
-          <SubKeyframe label="Custom submenu" enterTrigger="u">
+          <SubKeyframe label="Custom submenu" enterTrigger="u" presentation="inline">
             {#snippet children(child)}
               <Button on_close={child.exit}>Close custom submenu</Button>
               <TextBox enterTrigger="t" label="Menu notes" />
@@ -67,8 +67,11 @@
         {/snippet}
       </SubKeyframe>
     {/if}
-    <SubKeyframe bind:this={tools} label="Tools" enterTrigger="t" items={[{ label: 'Tool action' }]} />
-    <SubKeyframe label="Language" enterTrigger="l" presentation="overlay"
+    <SubKeyframe bind:this={tools} label="Tools" enterTrigger="t" items={[
+      { label: 'Tool action' },
+      { label: 'Deeper', keys: 'd', items: [{ label: 'Deepest', keys: 'e', items: [{ label: 'Bottom', keys: 'b' }] }] }
+    ]} onselect={(item) => { selected = item.label; selections++; }} />
+    <SubKeyframe label="Language" enterTrigger="l"
       items={Array.from({ length: 40 }, (_, index) => ({ label: `Language ${index + 1} with a deliberately long name that would overflow a narrow screen` }))}
       onselect={(item) => { selected = item.label; selections++; }} />
     <button onclick={() => { void tools?.enter(); }}>Open tools externally</button>
