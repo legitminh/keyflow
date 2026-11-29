@@ -22,6 +22,11 @@
   let pending = $derived(labels.slice(count).join(''));
   let hue = $derived(labels.length ? shortcut_color_hue(labels, token ? $map_input_index.get(token) : undefined) : undefined);
   let complete = $derived(route.length > 0 && count === route.length);
+  // A button that scrolls out of bounds loses its keypath. Keep the last keypath's space so the
+  // button keeps its size; otherwise shrinking can bring it back into view and loop in and out.
+  let last_keypath = $state('');
+  $effect.pre(() => { const keypath = labels.join(''); if (keypath) last_keypath = keypath; });
+  let reserved = $derived(labels.length ? '' : last_keypath);
 </script>
 
-<ShortcutDisplay {activated} {entered} {pending} {complete} {hue} floods={flood} {overlay} {children} />
+<ShortcutDisplay {activated} {entered} {pending} {complete} {hue} {reserved} floods={flood} {overlay} {children} />

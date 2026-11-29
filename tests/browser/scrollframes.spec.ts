@@ -84,3 +84,19 @@ test('sticky toolbars restrict registration without adding recursive layout offs
   await expect(covered.locator('.pending_route')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Root 4$/ }).locator('.pending_route')).not.toBeEmpty();
 });
+
+test('out-of-bounds controls keep their keypath space so they do not flicker back into view', async ({ page }) => {
+  await page.goto('/scrollframes');
+  const row = page.getByRole('button', { name: /Root 0$/ });
+  await expect(row.locator('.pending_route')).not.toBeEmpty();
+  const keypath = await row.locator('.pending_route').innerText();
+  const width = await row.locator('.route').evaluate((node) => node.getBoundingClientRect().width);
+  await root(page).evaluate((node) => { node.scrollTop = node.scrollHeight; });
+  await expect(row.locator('.pending_route')).toHaveCount(0);
+  await expect(row.locator('.reserved_route')).toHaveText(keypath);
+  await expect(row.locator('.reserved_route')).toHaveCSS('visibility', 'hidden');
+  expect(await row.locator('.route').evaluate((node) => node.getBoundingClientRect().width)).toBeCloseTo(width, 1);
+  await root(page).evaluate((node) => { node.scrollTop = 0; });
+  await expect(row.locator('.pending_route')).toHaveText(keypath);
+  await expect(row.locator('.reserved_route')).toHaveCount(0);
+});

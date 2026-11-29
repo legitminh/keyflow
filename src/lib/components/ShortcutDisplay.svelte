@@ -2,8 +2,10 @@
   import type { Snippet } from 'svelte';
   import { flood } from '../actions/flood.js';
   import { keypath_visibility } from '../stores/keypath.svelte.js';
-  let { entered, pending, complete, hue, activated = false, floods = false, overlay = false, children }: {
+  let { entered, pending, complete, hue, reserved = '', activated = false, floods = false, overlay = false, children }: {
     entered: string; pending: string; complete: boolean; hue?: number;
+    /** Keypath whose space stays empty while the button has no keypath (e.g. out of bounds). */
+    reserved?: string;
     activated?: boolean; floods?: boolean; overlay?: boolean; children?: Snippet;
   } = $props();
   // Hidden keypaths remove only the labels; shortcut colors and highlights remain as indicators.
@@ -22,6 +24,9 @@
     {#if pending}
       <div class="pending_route">{pending}</div>
     {/if}
+    {#if !entered && !pending && reserved && !overlay}
+      <div class="reserved_route" aria-hidden="true">{reserved}</div>
+    {/if}
   </div>
   {/if}
   {#if children}
@@ -35,6 +40,7 @@
   .button { display: flex; flex-wrap: wrap; }
   .route { display: flex; flex: none; white-space: nowrap; color: var(--tertiary); }
   .content { flex: 1 1 0; }
+  .reserved_route { visibility: hidden; }
   .colored .content { background-color: hsl(var(--shortcut-hue) 100% 50% / .125); }
   .colored .pending_route { background-color: hsl(var(--shortcut-hue) 100% 50% / .25); }
   .button.colored.highlighted .content,
