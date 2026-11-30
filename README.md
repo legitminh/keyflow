@@ -228,6 +228,23 @@ keypath_visibility.toggle();
 
 Keyflow apps write every piece of interface text in lowercase: labels, buttons, headings, menu items, help and messages. Keyflow's own defaults (`back`, `menu`, `text input`, `click to edit`, theme names) follow this. Keep proper capitalization only where text is data or must match exactly, such as file names, command-line flags and environment variables, and never change the case of what users type.
 
+## Fonts
+
+Keyflow ships **Noto Sans Mono** (SIL Open Font License 1.1, included) as the default for both regular text and keypaths, and lets you choose each separately. Bring any other font by family name (installed or declared by your own `@font-face`) or as a file, including one a user uploads:
+
+```svelte
+<Keyflow options={{ fonts: { text: 'Inter', keypath: { family: 'Iosevka', src: '/fonts/iosevka.woff2' } } }}>
+```
+
+```ts
+import { set_text_font, set_keypath_font, load_font, unload_font } from '@legitminh/keyflow';
+await set_text_font(await load_font({ family: 'My Font', src: uploadedFile }));  // applies immediately
+await set_keypath_font(null);                                                     // back to Noto Sans Mono
+unload_font('My Font');                                                           // targets using it fall back
+```
+
+Font choices are not saved as preferences; persist them in your app. See the [font guide](docs/fonts.md) for every option, CSS custom properties and system-font listing, or `/fonts` in the demo.
+
 ## Required user settings
 
 Every Keyflow app must give its users a settings screen (for example a page or dialog opened from a settings icon) with these three controls. They are part of Keyflow's accessibility contract, so an app is not complete without them:

@@ -1,0 +1,19 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { font_stack, quote_font_family, default_font_stack, default_font_family, resolve_font_stack } from '../dist/fonts.js';
+
+test('the bundled Noto Sans Mono heads the default stack', () => {
+  assert.equal(default_font_family, 'Noto Sans Mono');
+  assert.equal(default_font_stack, "'Noto Sans Mono', ui-monospace, monospace");
+});
+
+test('family names get quoted with Noto Sans Mono fallbacks; stacks pass through', () => {
+  assert.equal(font_stack('Fira Code'), `"Fira Code", ${default_font_stack}`);
+  assert.equal(quote_font_family('monospace'), 'monospace');
+  assert.equal(quote_font_family('ui-rounded'), 'ui-rounded');
+  assert.equal(quote_font_family('A "B"'), '"A \\"B\\""');
+  assert.deepEqual(resolve_font_stack(' Inter '), [`"Inter", ${default_font_stack}`, 'Inter']);
+  assert.deepEqual(resolve_font_stack("'JetBrains Mono', monospace"), ["'JetBrains Mono', monospace", null]);
+  assert.deepEqual(resolve_font_stack(null), [default_font_stack, null]);
+  assert.deepEqual(resolve_font_stack('  '), [default_font_stack, null]);
+});

@@ -26,6 +26,14 @@ export { default as ScrollIndicator } from './components/scroll/vertical/ScrollI
 export { initializeKeyflow, type KeyflowOptions } from './runtime.js';
 export { key_presets } from './key-presets.js';
 export { min_box } from './stores/layout.svelte.js';
+export {
+  fonts, set_font, set_text_font, set_keypath_font, load_font, unload_font, loaded_font_families,
+  list_system_font_families
+} from './stores/font.svelte.js';
+export {
+  font_stack, quote_font_family, default_font_family, default_font_stack,
+  type FontTarget, type FontSource, type FontFile, type KeyflowFont
+} from './fonts.js';
 export { lockstep_scrolling } from './stores/scroll.svelte.js';
 export {
   themes,

@@ -33,7 +33,7 @@
     display: flex; flex-direction: column; gap: var(--keyboard-gap, .3rem);
     padding: var(--keyboard-padding, .5rem); width: 100%; box-sizing: border-box;
     background: var(--keyboard-background, var(--background, #171717));
-    font-family: var(--keyboard-font, monospace);
+    font-family: var(--keyboard-font, var(--keyflow-keypath-font, 'Noto Sans Mono', ui-monospace, monospace));
     font-size: var(--keyboard-font-size, .875rem);
   }
   .keyboard-row { display: flex; gap: var(--keyboard-gap, .3rem); }

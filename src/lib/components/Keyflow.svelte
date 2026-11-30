@@ -4,6 +4,7 @@
   import { provide_input_frame } from '../input-frame-context.js';
   import { root_input_frame } from '../input-frames.js';
   import FloodOverlay from './FloodOverlay.svelte';
+  import '../fonts/noto-sans-mono.css';
 
   let { children, options = {} }: { children: Snippet; options?: KeyflowOptions } = $props();
   provide_input_frame(root_input_frame);
@@ -21,5 +22,8 @@
     min-height: 100dvh;
     height: 100dvh;
     overflow: hidden;
+    font-family: var(--keyflow-text-font, 'Noto Sans Mono', ui-monospace, monospace);
   }
+  /* Form controls do not inherit fonts by default; :where keeps any client rule in charge. */
+  .keyflow :global(:where(button, input, textarea, select)) { font-family: inherit; }
 </style>

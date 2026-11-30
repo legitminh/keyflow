@@ -2,6 +2,8 @@
 
 ## Changes
 
+- Fonts: Noto Sans Mono (variable weight, Latin/Vietnamese/Cyrillic/Greek, SIL OFL 1.1 in `fonts/OFL.txt`) ships with Keyflow and is the default for text and keypaths. Choose each separately with `options.fonts.text` / `options.fonts.keypath`, `set_text_font`, `set_keypath_font` or `set_font`, by family name, CSS stack or font file; `load_font` / `unload_font` register and remove client fonts (e.g. uploads), `fonts` holds the reactive state, `list_system_font_families` lists installed fonts where the browser allows. CSS: `--keyflow-text-font`, `--keyflow-keypath-font`. See [fonts](fonts.md) and `/fonts`.
+- **Breaking:** `styles.css` no longer refers to Geist Mono. `--font-mono` is now an alias of the text font; set fonts through the API or `--keyflow-text-font` instead of overriding `--font-mono`. Keypaths and virtual keyboards default to Noto Sans Mono instead of the browser's `monospace`, and controls inside `Keyflow` inherit the text font.
 - **Breaking:** `SubKeyframe` now defaults to `presentation="overlay"`. Menus open as full-viewport pages that scroll vertically and block the page underneath; submenus stack as further pages. Pass `presentation="inline"` to keep the previous in-place dropdown (and its outside-click dismissal).
 - Fixed nested overlay menus: a submenu opened from an overlay menu no longer treats its parent overlay as an obstruction, which collapsed its scroll area and left its items without shortcuts.
 

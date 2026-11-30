@@ -7,6 +7,8 @@ import { dispatch_key_input, reset_input, has_input_frame_handler } from './inpu
 import { set_available_keys } from './stores/input.js';
 import { configure_input_frames } from './input-frames.js';
 import { detect_shortcut_platform, type ShortcutPlatform } from './shortcuts.js';
+import { set_font } from './stores/font.svelte.js';
+import type { KeyflowFont } from './fonts.js';
 
 export interface KeyflowOptions {
   /** Namespace for session preferences. Use an empty string for legacy site keys. */
@@ -24,6 +26,11 @@ export interface KeyflowOptions {
    * computers and hides them on touch-first devices. Defaults to true.
    */
   keypathVisible?: boolean | 'auto';
+  /**
+   * Fonts for regular text and for keypaths. Each defaults to the bundled Noto Sans Mono.
+   * Not saved as a preference; call `set_text_font` / `set_keypath_font` to change them later.
+   */
+  fonts?: { text?: KeyflowFont; keypath?: KeyflowFont };
 }
 
 /** Initialize one full-page Keyflow application. Returns listener cleanup. */
@@ -52,6 +59,10 @@ export function initializeKeyflow(options: KeyflowOptions = {}) {
   keypath_visibility.visible = savedKeypath === null
     ? (initialKeypath === 'auto' ? detect_keypath_visible() : initialKeypath)
     : savedKeypath !== 'false';
+  for (const target of ['text', 'keypath'] as const) {
+    const font = options.fonts?.[target];
+    if (font != null) set_font(target, font).catch((error) => console.error(`Keyflow could not load the ${target} font`, error));
+  }
 
   const isEditing = (event: KeyboardEvent) =>
     event

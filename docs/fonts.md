@@ -1,0 +1,88 @@
+# Fonts
+
+Keyflow uses two fonts, each chosen separately:
+
+| Target | Used for | CSS custom property |
+| --- | --- | --- |
+| `text` | Regular text inside `Keyflow`: content, buttons, inputs, `TextBox` editors, and `body` when `styles.css` is imported | `--keyflow-text-font` |
+| `keypath` | Keypaths (the shortcut labels in front of buttons) and virtual keyboard keycaps | `--keyflow-keypath-font` |
+
+Both default to **Noto Sans Mono**, which ships inside the package. Any other font is brought by the client.
+
+## The bundled default
+
+`Keyflow` imports `@legitminh/keyflow/fonts/noto-sans-mono.css`, which declares the `Noto Sans Mono` family (variable weight 100–900). It is split by script (Latin, Latin Extended, Vietnamese, Cyrillic, Cyrillic Extended, Greek, Greek Extended) with `unicode-range`, so a page downloads only the scripts it shows; Latin text costs about 32 kB. Vite and SvelteKit bundle the files automatically. Pages that do not mount `Keyflow` can import the stylesheet themselves:
+
+```ts
+import '@legitminh/keyflow/fonts/noto-sans-mono.css';
+```
+
+The font is © 2022 The Noto Project Authors and licensed under the SIL Open Font License 1.1, included at `@legitminh/keyflow/fonts/OFL.txt` (`src/lib/fonts/OFL.txt`). Files come from `@fontsource-variable/noto-sans-mono`.
+
+## Choosing fonts
+
+A font choice (`KeyflowFont`) is one of:
+
+- `null` / omitted: the bundled Noto Sans Mono.
+- A family name, such as `'Fira Code'` or a system font like `'Menlo'`: used when the page has it, falling back to Noto Sans Mono, then `ui-monospace, monospace`.
+- A full CSS font-family list (anything with a comma or quote), used verbatim: `"'Iosevka', monospace"`.
+- A `FontFile` `{ family, src, descriptors? }`, or an array of faces of one family: Keyflow registers the file with the browser's FontFace API, then uses it. `src` is a URL, a `url(...)`/`local(...)` source list, an `ArrayBuffer`/typed array, or a `Blob`/`File` (for example from `<input type="file">`).
+
+Initial fonts go in the `Keyflow` options:
+
+```svelte
+<Keyflow options={{
+  fonts: {
+    text: 'Inter',
+    keypath: { family: 'Berkeley Mono', src: '/fonts/berkeley-mono.woff2' }
+  }
+}}>
+```
+
+Change them at any time; the page updates immediately:
+
+```ts
+import { set_text_font, set_keypath_font, fonts } from '@legitminh/keyflow';
+
+await set_text_font('Georgia');
+await set_keypath_font(null);        // back to Noto Sans Mono
+fonts.text;                          // '"Georgia", \'Noto Sans Mono\', ui-monospace, monospace'
+```
+
+`set_font(target, font)` is the general form. Each call resolves with the CSS font-family list now in effect. Names and stacks apply synchronously; font files apply once loaded, and if calls overlap the latest one wins. A file that cannot be decoded rejects and leaves the current font in place.
+
+Font choices are **not** saved as Keyflow preferences: unlike theme or grid size, a user's font file has to be stored by the app. Save the choice (and any uploaded bytes, e.g. in IndexedDB) yourself and pass it back on start-up.
+
+`fonts` is reactive state (`$state`): `fonts.text` / `fonts.keypath` hold the CSS lists in effect, `fonts.text_family` / `fonts.keypath_family` hold the chosen family name (or `null` for the default or a verbatim stack).
+
+Plain CSS also works, without the JavaScript API:
+
+```css
+:root { --keyflow-text-font: 'Inter', sans-serif; --keyflow-keypath-font: 'Iosevka', monospace; }
+```
+
+`set_font` writes these properties as inline styles on `<html>`, so they take precedence over stylesheet values once called. `--keyboard-font` still overrides the keycap font for a single `KeyboardDisplay`.
+
+## User-uploaded fonts
+
+```ts
+import { load_font, unload_font, loaded_font_families, set_text_font } from '@legitminh/keyflow';
+
+async function upload(file: File) {
+  const family = await load_font({ family: file.name.replace(/\.[^.]+$/, ''), src: file });
+  await set_text_font(family);
+}
+
+unload_font('My Font');      // removes its faces; a target using it returns to Noto Sans Mono
+loaded_font_families();      // families registered with load_font
+```
+
+Loading a family again replaces its earlier faces. Register several weights or styles at once with an array: `load_font([{ family: 'X', src: regular }, { family: 'X', src: bold, descriptors: { weight: '700' } }])`.
+
+## System fonts
+
+Fonts installed on the user's system need no file: pass the family name. To offer a list, `list_system_font_families()` uses the Local Font Access API (`window.queryLocalFonts`) where the browser supports it (Chromium, after a permission prompt; it must be called from a user gesture). It resolves `null` where it is unavailable or refused; apps in a native shell (Tauri, Electron, Capacitor) should list system fonts through the shell instead.
+
+## Demo
+
+`/fonts` in the demo switches each target, uploads a font file, applies it to text or keypaths, and deletes it.
