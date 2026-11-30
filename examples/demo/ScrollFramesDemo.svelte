@@ -12,7 +12,7 @@
   <Document scrollKeys={{ down: 'pagedown', up: 'pageup' }}>
     {#if new URLSearchParams(location.search).has('sticky')}<div class="sticky">Sticky toolbar</div>{/if}
     <main>
-      <SubKeyframe label="Long menu" enterTrigger="m" {items} closeOnSelect={false} />
+      <SubKeyframe label="Long menu" enterTrigger="m" presentation="inline" {items} closeOnSelect={false} />
       <output aria-label="Selection">{selected}</output>
       {#each Array.from({ length: 80 }, (_, i) => i) as i}
         <div class="row"><ButtonPositional on_close={() => selected = `Root ${i}`}>Root {i}</ButtonPositional></div>
