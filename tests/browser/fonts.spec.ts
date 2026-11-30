@@ -54,3 +54,24 @@ test('Keyflow options choose initial fonts', async ({ page }) => {
   await expect.poll(() => family(page, text)).toMatch(/^serif,/);
   await expect.poll(() => family(page, keypath)).toMatch(/^"Courier New", monospace$/);
 });
+
+test('the default font turns on OpenType zero; chosen fonts keep their own zero', async ({ page }) => {
+  await page.goto('/fonts');
+  await page.evaluate(async () => {
+    const root = document.querySelector('.keyflow')!;
+    for (const [id, features] of [['zero-on', ''], ['zero-off', 'normal']]) {
+      const span = Object.assign(document.createElement('span'), { id, textContent: '0' });
+      if (features) span.style.fontFeatureSettings = features;
+      root.prepend(span);
+    }
+    await document.fonts.load('48px "Noto Sans Mono"', '0');
+  });
+  const features = (selector: string) => page.evaluate((selector) => getComputedStyle(document.querySelector(selector)!).fontFeatureSettings, selector);
+  expect(await features('#zero-on')).toBe('"zero"');
+  expect(await features(keypath)).toBe('"zero"');
+  await button(page, 'text: serif').click();
+  await expect.poll(() => features('#zero-on')).toBe('normal');
+  expect(await features(keypath)).toBe('"zero"');
+  await button(page, 'default fonts').click();
+  await expect.poll(() => features('#zero-on')).toBe('"zero"');
+});

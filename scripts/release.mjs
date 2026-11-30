@@ -89,20 +89,32 @@ function validateArchive(archive, version) {
 }
 async function waitForCI(commit) {
   console.log(`Waiting for check.yml on ${commit}...`);
+  // REST only: GitHub CLI porcelain needs GraphQL, which some environments block.
+  const runs = () => api(`repos/${repo}/actions/workflows/check.yml/runs?head_sha=${commit}&event=push&per_page=5`)
+    .workflow_runs.filter((item) => item.head_sha === commit);
   let run;
-  for (let attempt = 0; attempt < 18; attempt++) {
-    const runs = JSON.parse(gh('run', 'list', '--repo', repo, '--commit', commit, '--workflow', 'check.yml',
-      '--event', 'push', '--limit', '5', '--json', 'databaseId,headSha,status,conclusion,url'));
-    run = runs.find((item) => item.headSha === commit);
-    if (run) break;
-    await delay(10000);
+  for (let attempt = 0; attempt < 18 && !run; attempt++) {
+    run = runs()[0];
+    if (!run) await delay(10000);
   }
   if (!run) throw new Error('No validation run appeared for the release commit. Resume once GitHub CI is available.');
-  execute('gh', ['run', 'watch', String(run.databaseId), '--repo', repo, '--exit-status', '--interval', '10'], { env: ghEnv });
-  const checked = JSON.parse(gh('run', 'view', String(run.databaseId), '--repo', repo, '--json', 'headSha,status,conclusion'));
-  if (checked.headSha !== commit || checked.status !== 'completed' || checked.conclusion !== 'success') {
-    throw new Error(`Release commit has not passed GitHub CI: ${run.url}`);
+  console.log(`CI run: ${run.html_url}`);
+  for (let elapsed = 0; run.status !== 'completed'; elapsed += 10) {
+    if (elapsed > 3600) throw new Error(`CI did not finish within an hour: ${run.html_url}`);
+    await delay(10000);
+    run = api(`repos/${repo}/actions/runs/${run.id}`);
   }
+  if (run.head_sha !== commit || run.conclusion !== 'success') {
+    throw new Error(`Release commit has not passed GitHub CI (${run.conclusion}): ${run.html_url}`);
+  }
+}
+function uploadAsset(release, archive, archiveName) {
+  const url = `https://uploads.github.com/repos/${repo}/releases/${release.id}/assets?name=${encodeURIComponent(archiveName)}`;
+  execute('gh', ['api', '-X', 'POST', url, '-H', 'Content-Type: application/gzip', '--input', archive], { capture: true, env: ghEnv });
+}
+function publishDraft(release) {
+  execute('gh', ['api', '-X', 'PATCH', `repos/${repo}/releases/${release.id}`, '-F', 'draft=false', '-f', 'make_latest=true'],
+    { capture: true, env: ghEnv });
 }
 
 async function main() {
@@ -142,7 +154,9 @@ async function main() {
   if (!options.resume && (existing || remoteTag)) throw new Error(`${tag} already exists; choose a new version`);
   if (options.resume && remoteTag && tagCommit(tag) !== initialCommit) throw new Error('Existing tag belongs to a different commit');
   if (options.resume && existing?.draft && existing.target_commitish !== initialCommit) throw new Error('Draft targets a different commit');
-  const latest = JSON.parse(gh('release', 'list', '--repo', repo, '--limit', '100', '--json', 'tagName,isLatest')).find((item) => item.isLatest);
+  const latestResult = execute('gh', ['api', `repos/${repo}/releases/latest`], { capture: true, allowFailure: true, env: ghEnv });
+  if (latestResult.status !== 0 && !latestResult.stderr?.includes('(HTTP 404)')) throw new Error('Could not read the latest release');
+  const latest = latestResult.status === 0 ? { tagName: JSON.parse(latestResult.stdout).tag_name } : null;
   const baseline = latest && latest.tagName !== tag ? tagCommit(latest.tagName) : null;
   const changes = git('log', ...(baseline ? [`${baseline}..${initialCommit}`] : [initialCommit, '-20']), '--format=%s')
     .split('\n').filter((line) => line && !line.startsWith('Release v'));
@@ -190,8 +204,12 @@ async function main() {
   await waitForCI(commit);
   existing = optionalRelease(tag);
   if (!existing) {
-    execute('gh', ['release', 'create', tag, archive, '--repo', repo, '--target', commit,
-      '--title', tag, '--notes-file', notesFile, '--latest'], { env: ghEnv });
+    // Create a draft, attach the archive, then publish, so the tag never exists without its asset.
+    const draft = JSON.parse(execute('gh', ['api', '-X', 'POST', `repos/${repo}/releases`, '-f', `tag_name=${tag}`,
+      '-f', `target_commitish=${commit}`, '-f', `name=${tag}`, '-F', `body=@${notesFile}`, '-F', 'draft=true'],
+      { capture: true, env: ghEnv }).stdout);
+    uploadAsset(draft, archive, archiveName);
+    publishDraft(draft);
   } else {
     if (!options.resume) throw new Error('A release with this tag appeared during validation; refusing to change it');
     if (existing.draft ? existing.target_commitish !== commit : tagCommit(tag) !== commit) {
@@ -202,8 +220,8 @@ async function main() {
     if (asset && (asset.state !== 'uploaded' || asset.digest !== `sha256:${digest}`)) {
       throw new Error('Existing asset differs from this archive; refusing to overwrite it');
     }
-    if (!asset) execute('gh', ['release', 'upload', tag, archive, '--repo', repo], { env: ghEnv });
-    if (existing.draft) execute('gh', ['release', 'edit', tag, '--repo', repo, '--draft=false', '--latest'], { env: ghEnv });
+    if (!asset) uploadAsset(existing, archive, archiveName);
+    if (existing.draft) publishDraft(existing);
   }
   const release = api(`repos/${repo}/releases/tags/${tag}`);
   const url = verifyPublishedRelease(release, tagCommit(tag), { version, commit, archiveName, digest });

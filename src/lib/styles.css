@@ -30,6 +30,7 @@ body {
   margin: 0;
   padding: 0;
   font-family: var(--font-mono);
+  font-feature-settings: var(--keyflow-text-features, "zero");
   line-height: var(--min-box);
   font-size: calc(var(--min-box) * 0.8);
   overflow: hidden;

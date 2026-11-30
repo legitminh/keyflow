@@ -1,7 +1,8 @@
-/* Noto Sans Mono (variable weight 100-900), Keyflow's default font.
+/* Noto Sans Mono 2.014 (variable weight 100-900), Keyflow's default font.
  * Copyright 2022 The Noto Project Authors. SIL Open Font License 1.1: see ./OFL.txt.
- * Files from @fontsource-variable/noto-sans-mono, split by unicode-range so browsers
- * download only the scripts a page uses. */
+ * Subset from github.com/google/fonts (ofl/notosansmono) with every OpenType feature kept,
+ * including `zero` (slashed zero, on by default in Keyflow). Split by unicode-range so browsers
+ * download only the scripts a page uses. Rebuild: scripts/build-fonts.py. */
 /* noto-sans-mono-cyrillic-ext-wght-normal */
 @font-face {
   font-family: 'Noto Sans Mono';

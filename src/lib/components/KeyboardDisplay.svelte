@@ -35,6 +35,7 @@
     background: var(--keyboard-background, var(--background, #171717));
     font-family: var(--keyboard-font, var(--keyflow-keypath-font, 'Noto Sans Mono', ui-monospace, monospace));
     font-size: var(--keyboard-font-size, .875rem);
+    font-feature-settings: var(--keyflow-keypath-features, "zero");
   }
   .keyboard-row { display: flex; gap: var(--keyboard-gap, .3rem); }
   .keyboard-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }

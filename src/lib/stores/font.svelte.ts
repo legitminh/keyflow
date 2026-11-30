@@ -16,6 +16,8 @@ const css_property: Record<FontTarget, string> = {
   text: '--keyflow-text-font',
   keypath: '--keyflow-keypath-font'
 };
+/** The default font shows a slashed zero (OpenType `zero`); other fonts keep their own glyphs. */
+const default_features = '"zero"';
 
 /** Current fonts. Read `text`/`keypath` for the CSS font-family list in effect. */
 export const fonts = $state({
@@ -85,7 +87,9 @@ const generation: Record<FontTarget, number> = { text: 0, keypath: 0 };
 function apply(target: FontTarget, stack: string, family: string | null) {
   fonts[target] = stack;
   fonts[`${target}_family`] = family;
-  if (typeof document !== 'undefined') document.documentElement.style.setProperty(css_property[target], stack);
+  if (typeof document === 'undefined') return;
+  document.documentElement.style.setProperty(css_property[target], stack);
+  document.documentElement.style.setProperty(`--keyflow-${target}-features`, stack === default_font_stack ? default_features : 'normal');
 }
 
 /**

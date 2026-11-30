@@ -39,7 +39,8 @@
 <style>
   .button { display: flex; flex-wrap: wrap; }
   .route { display: flex; flex: none; white-space: nowrap; color: var(--tertiary);
-    font-family: var(--keyflow-keypath-font, 'Noto Sans Mono', ui-monospace, monospace); }
+    font-family: var(--keyflow-keypath-font, 'Noto Sans Mono', ui-monospace, monospace);
+    font-feature-settings: var(--keyflow-keypath-features, "zero"); }
   .content { flex: 1 1 0; }
   .reserved_route { visibility: hidden; }
   .colored .content { background-color: hsl(var(--shortcut-hue) 100% 50% / .125); }

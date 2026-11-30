@@ -23,6 +23,7 @@
     height: 100dvh;
     overflow: hidden;
     font-family: var(--keyflow-text-font, 'Noto Sans Mono', ui-monospace, monospace);
+    font-feature-settings: var(--keyflow-text-features, "zero");
   }
   /* Form controls do not inherit fonts by default; :where keeps any client rule in charge. */
   .keyflow :global(:where(button, input, textarea, select)) { font-family: inherit; }

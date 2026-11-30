@@ -17,7 +17,9 @@ Both default to **Noto Sans Mono**, which ships inside the package. Any other fo
 import '@legitminh/keyflow/fonts/noto-sans-mono.css';
 ```
 
-The font is © 2022 The Noto Project Authors and licensed under the SIL Open Font License 1.1, included at `@legitminh/keyflow/fonts/OFL.txt` (`src/lib/fonts/OFL.txt`). Files come from `@fontsource-variable/noto-sans-mono`.
+Noto Sans Mono's `0` already carries a slash, and Keyflow also turns on its OpenType `zero` feature (slashed zero) wherever the default font is in use, through `--keyflow-text-features` / `--keyflow-keypath-features` (default `"zero"`). Choosing another font sets these to `normal`, so a client font keeps its own zero; set them yourself to change the features, e.g. `--keyflow-text-features: "zero", "ss01"`.
+
+The files are subset from Noto Sans Mono 2.014 in [google/fonts](https://github.com/google/fonts/tree/main/ofl/notosansmono) with every OpenType feature kept (`scripts/build-fonts.py` rebuilds them; the `@fontsource` subsets drop features such as `zero`). The font is © 2022 The Noto Project Authors and licensed under the SIL Open Font License 1.1, included at `@legitminh/keyflow/fonts/OFL.txt` (`src/lib/fonts/OFL.txt`).
 
 ## Choosing fonts
 
