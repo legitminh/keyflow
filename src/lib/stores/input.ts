@@ -1,5 +1,5 @@
 import { cancel_key_interactions } from './key-interactions.js';
-import { get, writable } from 'svelte/store';
+import { derived, get, writable } from 'svelte/store';
 import { insert_sorted } from '../utils/iterable.js';
 import { input_token_interaction, type InteractionHandlers } from '../interaction.js';
 import { key_presets } from '../key-presets.js';
@@ -10,6 +10,12 @@ export const _map_key_route = writable<Map<InputToken, string[]>>(new Map());
 export const _map_numeric_route = writable<Map<InputToken, number[]>>(new Map());
 export const map_key_route = { subscribe: _map_key_route.subscribe };
 export const map_numeric_route = { subscribe: _map_numeric_route.subscribe };
+/** Length of the longest automatic keypath in the active frame (0 when none are assigned). */
+export const keypath_width = derived(_map_key_route, (routes) => {
+  let width = 0;
+  for (const labels of routes.values()) width = Math.max(width, labels.join('').length);
+  return width;
+});
 /** Cached positions for display colors; never scan the token list while rendering. */
 export const map_input_index = writable<Map<InputToken, number>>(new Map());
 export const _list_input_token = writable<InputToken[]>([]);

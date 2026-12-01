@@ -19,6 +19,7 @@
     { id: 'open', label: 'Open file', keys: 'o' },
     { id: 'disabled', label: 'Delete file', keys: 'x', disabled: true },
     { id: 'pin', label: 'Pin menu', keys: 'p', closeOnSelect: false },
+    { id: 'rename', label: 'Rename file', disabled: true },
     { id: 'more', label: 'More', keys: 'm', items: [
       { id: 'copy', label: 'Copy', keys: 'c' },
       { id: 'advanced', label: 'Advanced', keys: 'a', items: [{ id: 'archive', label: 'Archive' }] }

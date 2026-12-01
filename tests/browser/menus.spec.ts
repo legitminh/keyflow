@@ -40,6 +40,20 @@ test('automatic/static item routes work and disabled items have no action or res
   await expect(stack(page)).toHaveText('root');
 });
 
+test('a button disabled since it mounted keeps the width of a keypath, invisibly', async ({ page }) => {
+  await page.keyboard.press('f');
+  const enabled = (await button(page, 'New file').locator('.pending_route').textContent())!;
+  const reserved = button(page, 'Rename file').locator('.reserved_route');
+  await expect(reserved).toHaveCSS('visibility', 'hidden');
+  await expect(reserved).toHaveAttribute('aria-hidden', 'true');
+  await expect(button(page, 'Rename file').locator('.pending_route')).toHaveCount(0);
+  // Same width as an assigned keypath, so enabling the button later does not reflow its row.
+  const widths = await Promise.all([button(page, 'New file').locator('.pending_route'), reserved]
+    .map((locator) => locator.evaluate((node) => node.getBoundingClientRect().width)));
+  expect(enabled.length).toBeGreaterThan(0);
+  expect(widths[1]).toBeCloseTo(widths[0], 0);
+});
+
 test('nested dropdowns mask their parent and Escape/Back return one frame at a time', async ({ page }) => {
   await page.keyboard.press('f'); await page.keyboard.press('m'); await page.keyboard.press('a');
   await expect(stack(page)).toHaveText('root → File → More → Advanced');

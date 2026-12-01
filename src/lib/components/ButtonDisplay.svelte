@@ -2,7 +2,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import {
-    map_numeric_route, map_key_route, map_input_index, list_key_strokes, type InputToken
+    map_numeric_route, map_key_route, map_input_index, list_key_strokes, keypath_width, type InputToken
   } from '../stores/input.js';
   import { input_token_activation } from '../stores/activation.js';
   import { active_input_frame } from '../input-frames.js';
@@ -26,7 +26,9 @@
   // button keeps its size; otherwise shrinking can bring it back into view and loop in and out.
   let last_keypath = $state('');
   $effect.pre(() => { const keypath = labels.join(''); if (keypath) last_keypath = keypath; });
-  let reserved = $derived(labels.length ? '' : last_keypath);
+  // A button that has never had a keypath (e.g. disabled since it mounted) reserves the width of
+  // the frame's keypaths, so enabling it later does not widen it and reflow its row.
+  let reserved = $derived(labels.length ? '' : last_keypath || '0'.repeat($keypath_width));
 </script>
 
 <ShortcutDisplay {activated} {entered} {pending} {complete} {hue} {reserved} floods={flood} {overlay} {children} />
