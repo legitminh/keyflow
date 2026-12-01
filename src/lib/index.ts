@@ -103,10 +103,10 @@ export { glide_active, glide_click_suppressed, glide_enters_circle, register_gli
 export { default as SubKeyframe } from './components/SubKeyframe.svelte';
 export type { SubKeyframeContext, SubKeyframeItem, SubKeyframeController } from './subkeyframe.js';
 
-export { distribute_color, f, color_hue, key_color_index, key_color_hue, shortcut_color_hue, special_key_color_indices } from './colors.js';
+export { distribute_color, f, color_hue, bucket_hue, key_color_index, key_color_hue, shortcut_color_hue, special_key_color_indices } from './colors.js';
 export { color_engine, set_color_engine, hue_color, key_hue_color } from './stores/color-engine.svelte.js';
 export {
-  color_engines, engine_hue_color, engine_key_color,
+  color_engines, engine_hue_color, engine_key_color, css_color_to_rgb,
   type ColorEngine, type ColorSpace, type ColorMixSpace, type HueColorRole
 } from './color-engine.js';
 export { default as SliderCore } from './components/SliderCore.svelte';

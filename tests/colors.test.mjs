@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { distribute_color, f, color_hue, key_color_index, key_color_hue, shortcut_color_hue, special_key_color_indices } from '../dist/colors.js';
+import { distribute_color, f, color_hue, bucket_hue, key_color_index, key_color_hue, shortcut_color_hue, special_key_color_indices } from '../dist/colors.js';
 import { StaticInputManager, create_static_token } from '../dist/stores/static-input.js';
 import { get } from 'svelte/store';
 
@@ -84,4 +84,15 @@ test('color engines format OKLCH by default, HSL, and custom engines', async () 
   assert.throws(() => resolve_color_engine('rgb'), RangeError);
   assert.throws(() => resolve_color_engine({}), TypeError);
   assert.throws(() => engine_hue_color(oklch, 10, 'shortcut', 2), RangeError);
+});
+
+test('ink colors and bucket hues', async () => {
+  const { color_engines, engine_hue_color, css_color_to_rgb } = await import('../dist/color-engine.js');
+  assert.equal(engine_hue_color(color_engines.oklch, 30, 'ink'), 'oklch(0.58 0.15 30)');
+  assert.equal(engine_hue_color(color_engines.hsl, 30, 'ink'), 'hsl(30 70% 42%)');
+  assert.deepEqual(Array.from({ length: 12 }, (_, i) => bucket_hue(12, 3, i)).sort((a, b) => a - b),
+    Array.from({ length: 12 }, (_, i) => i * 30));
+  assert.equal(bucket_hue(12, 3, 12), undefined);
+  assert.equal(bucket_hue(256, 32, 9), color_hue(9));
+  assert.equal(css_color_to_rgb('red'), undefined); // no document outside a browser
 });

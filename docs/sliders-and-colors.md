@@ -130,6 +130,26 @@ set_color_engine({
 
 Return a plain CSS color function from `color`: flood colors are painted on a canvas. The engine is not saved as a user preference.
 
+Roles:
+
+| Role | OKLCH | HSL | Used for |
+| --- | --- | --- | --- |
+| `shortcut` | `oklch(0.7 0.2 h)` | `hsl(h 100% 50%)` | Keypath routes, button tints, floods |
+| `key` | `oklch(0.68 0.12 h)` | `hsl(h 65% 55%)` | Virtual-key outlines (mixed with `--primary`) |
+| `ink` | `oklch(0.58 0.15 h)` | `hsl(h 70% 42%)` | Text and lines your app draws on the page, legible on light and dark backgrounds |
+
+Applications can color their own content with the same engine, for example a palette of 12 well-separated hues:
+
+```ts
+import { bucket_hue, hue_color } from '@legitminh/keyflow';
+
+const ink = (i: number) => hue_color(bucket_hue(12, 3, i) ?? 0, 'ink');
+```
+
+Calls inside Svelte markup or `$derived` update when the engine changes. `bucket_hue(b, h, i)` is `distribute_color(b, h, i) * 360 / b`.
+
+Exporters that only read sRGB (PDF, some SVG and image libraries) can convert any CSS color with `css_color_to_rgb(color)`, which returns `rgb(r, g, b)` or `rgba(r, g, b, a)`, or `undefined` outside a browser or for an unparsable color (including `var()`).
+
 | Export | Purpose |
 | --- | --- |
 | `color_engine` | Reactive active engine: `{ space, color, mix }`, with `space` `'oklch'`, `'hsl'` or `'custom'` |
@@ -137,6 +157,8 @@ Return a plain CSS color function from `color`: flood colors are painted on a ca
 | `hue_color(hue, role?, alpha?)` | CSS color for a hue with the active engine (`role` defaults to `'shortcut'`, `alpha` to 1) |
 | `key_hue_color(hue)` | Virtual-key outline color with the active engine |
 | `color_engines` | The frozen built-in `oklch` and `hsl` engines |
+| `bucket_hue(b, h, i)` | CSS hue of a distributed bucket among `b` evenly spaced hues |
+| `css_color_to_rgb(color)` | Resolve a CSS color to sRGB in the browser |
 | `engine_hue_color(engine, …)`, `engine_key_color(engine, hue)` | The same formatting for an explicit engine, without reactive state |
 
 Components that consume the colors read these CSS custom properties on `.button`: `--shortcut-hue`, `--shortcut-tint` (12.5% alpha), `--shortcut-pending` (25%), `--shortcut-tint-active` (35%) and `--shortcut-pending-active` (75%). Virtual keys set `--key-color`.

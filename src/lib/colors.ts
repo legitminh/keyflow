@@ -53,6 +53,12 @@ export function color_hue(index: number | undefined): number | undefined {
   return bucket === undefined ? undefined : bucket * 360 / 256;
 }
 
+/** Hue in CSS degrees for bucket `distribute_color(b, h, i)` of `b` evenly spaced hues. */
+export function bucket_hue(b: number, h: number, i: number): number | undefined {
+  const bucket = distribute_color(b, h, i);
+  return bucket === undefined ? undefined : bucket * 360 / b;
+}
+
 export const key_color_hue = (key: string) => color_hue(key_color_index(key));
 
 /** Single keys use the shared key space; multi-key routes use the supplied zero-based ordinal. */

@@ -3,9 +3,10 @@ export type ColorSpace = 'oklch' | 'hsl';
 
 /**
  * Where a hue is shown. `shortcut` colors fill keypath routes and button highlights;
- * `key` colors outline virtual keyboard keys before mixing with `--primary`.
+ * `key` colors outline virtual keyboard keys before mixing with `--primary`;
+ * `ink` colors text and lines drawn directly on the page, legible on light and dark backgrounds.
  */
-export type HueColorRole = 'shortcut' | 'key';
+export type HueColorRole = 'shortcut' | 'key' | 'ink';
 
 /** CSS `color-mix()` interpolation spaces for mixing key colors with theme colors. */
 export type ColorMixSpace = 'oklab' | 'oklch' | 'srgb' | 'srgb-linear' | 'lab' | 'lch' | 'hsl' | 'hwb' | 'xyz';
@@ -22,6 +23,9 @@ export interface ColorEngine {
   mix: ColorMixSpace;
 }
 
+const oklch_tones: Record<HueColorRole, string> = { shortcut: '0.7 0.2', key: '0.68 0.12', ink: '0.58 0.15' };
+const hsl_tones: Record<HueColorRole, string> = { shortcut: '100% 50%', key: '65% 55%', ink: '70% 42%' };
+
 /**
  * OKLCH keeps lightness and chroma perceptually even across hues, so yellow and blue
  * keypaths read with the same weight. HSL reproduces Keyflow's colors before 0.19.
@@ -29,12 +33,12 @@ export interface ColorEngine {
 export const color_engines: Readonly<Record<ColorSpace, Readonly<ColorEngine>>> = Object.freeze({
   oklch: Object.freeze({
     color: (hue: number, role: HueColorRole, alpha: number) =>
-      `oklch(${role === 'key' ? '0.68 0.12' : '0.7 0.2'} ${hue}${alpha_suffix(alpha)})`,
+      `oklch(${oklch_tones[role] ?? oklch_tones.shortcut} ${hue}${alpha_suffix(alpha)})`,
     mix: 'oklab' as const
   }),
   hsl: Object.freeze({
     color: (hue: number, role: HueColorRole, alpha: number) =>
-      `hsl(${hue} ${role === 'key' ? '65% 55%' : '100% 50%'}${alpha_suffix(alpha)})`,
+      `hsl(${hue} ${hsl_tones[role] ?? hsl_tones.shortcut}${alpha_suffix(alpha)})`,
     mix: 'srgb' as const
   })
 });
@@ -58,4 +62,33 @@ export function resolve_color_engine(engine: ColorSpace | ColorEngine): { space:
   }
   if (typeof engine?.color !== 'function') throw new TypeError('A color engine needs a color(hue, role, alpha) function');
   return { space: 'custom', color: engine.color, mix: engine.mix ?? 'oklab' };
+}
+
+let probe: CanvasRenderingContext2D | null | undefined;
+
+/**
+ * Resolve any CSS color the browser understands (including `oklch()` and `color-mix()` without
+ * `var()`) to `rgb(r, g, b)` or `rgba(r, g, b, a)` in sRGB, for consumers that only read sRGB
+ * such as PDF and image exporters. Out-of-gamut colors are mapped by the browser.
+ * Returns undefined outside a browser or for colors the browser rejects.
+ */
+export function css_color_to_rgb(color: string): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  if (probe === undefined) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    probe = canvas.getContext('2d', { willReadFrequently: true });
+  }
+  if (!probe) return undefined;
+  // An unparsable color leaves fillStyle unchanged; two sentinels detect that.
+  probe.fillStyle = '#000';
+  probe.fillStyle = color;
+  const first = probe.fillStyle;
+  probe.fillStyle = '#fff';
+  probe.fillStyle = color;
+  if (probe.fillStyle !== first) return undefined;
+  probe.clearRect(0, 0, 1, 1);
+  probe.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = probe.getImageData(0, 0, 1, 1).data;
+  return a === 255 ? `rgb(${r}, ${g}, ${b})` : `rgba(${r}, ${g}, ${b}, ${Math.round(a / 255 * 1000) / 1000})`;
 }
