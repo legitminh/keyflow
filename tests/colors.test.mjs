@@ -65,3 +65,23 @@ test('static multi-key ordinals are sequential and independent of single keys, w
   assert.equal(get(second.description).color_index, 0);
   manager.clear();
 });
+
+test('color engines format OKLCH by default, HSL, and custom engines', async () => {
+  const { color_engines, engine_hue_color, engine_key_color, resolve_color_engine } = await import('../dist/color-engine.js');
+  const oklch = resolve_color_engine('oklch');
+  assert.equal(oklch.space, 'oklch');
+  assert.equal(engine_hue_color(oklch, 45), 'oklch(0.7 0.2 45)');
+  assert.equal(engine_hue_color(oklch, 45, 'shortcut', .25), 'oklch(0.7 0.2 45 / 0.25)');
+  assert.equal(engine_hue_color(oklch, 45, 'key'), 'oklch(0.68 0.12 45)');
+  assert.equal(engine_key_color(oklch, 45), 'color-mix(in oklab, oklch(0.68 0.12 45) 60%, var(--primary, #fff))');
+  const hsl = color_engines.hsl;
+  assert.equal(engine_hue_color(hsl, 45, 'shortcut', .75), 'hsl(45 100% 50% / 0.75)');
+  assert.equal(engine_key_color(hsl, 45), 'color-mix(in srgb, hsl(45 65% 55%) 60%, var(--primary, #fff))');
+  const custom = resolve_color_engine({ color: (hue, role, alpha) => `lch(60 50 ${hue} / ${alpha})` });
+  assert.equal(custom.space, 'custom');
+  assert.equal(custom.mix, 'oklab');
+  assert.equal(engine_hue_color(custom, 10, 'key', .5), 'lch(60 50 10 / 0.5)');
+  assert.throws(() => resolve_color_engine('rgb'), RangeError);
+  assert.throws(() => resolve_color_engine({}), TypeError);
+  assert.throws(() => engine_hue_color(oklch, 10, 'shortcut', 2), RangeError);
+});

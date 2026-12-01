@@ -3,6 +3,7 @@
   import { interaction } from '../actions/interaction.js';
   import type { Snippet } from 'svelte';
   import { key_color_hue } from '../colors.js';
+  import { key_hue_color } from '../stores/color-engine.svelte.js';
   import { format_shortcut } from '../shortcuts.js';
   import { press_virtual_key, type VirtualKeyHandler } from '../input-events.js';
   import { input_platform } from '../input-frames.js';
@@ -18,7 +19,7 @@
 </script>
 
 <button type="button" use:interaction={{ controller: lifecycle, disabled, key }} class="keyflow-key {className}" class:pressed
-  style:flex-grow={width} style:--key-color={color ?? (hue === undefined ? 'var(--primary, currentColor)' : `color-mix(in srgb, hsl(${hue} 65% 55%) 60%, var(--primary, #fff))`)}
+  style:flex-grow={width} style:--key-color={color ?? (hue === undefined ? 'var(--primary, currentColor)' : key_hue_color(hue))}
   aria-label={label ?? key} {disabled}
   onpointerdown={(event) => event.preventDefault()}
   onclick={() => press_virtual_key(key, onkey)}>

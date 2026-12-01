@@ -3,6 +3,7 @@
   import { interaction } from '../actions/interaction.js';
   import { onDestroy, untrack, type Snippet } from 'svelte';
   import { key_color_hue } from '../colors.js';
+  import { key_hue_color } from '../stores/color-engine.svelte.js';
   import { format_shortcut } from '../shortcuts.js';
   import { press_virtual_key, type VirtualKeyHandler } from '../input-events.js';
   import { input_platform } from '../input-frames.js';
@@ -96,7 +97,7 @@
 <svelte:document onvisibilitychange={() => { if (document.hidden) cancel('reset'); }} />
 <button type="button" use:interaction={{ controller: lifecycle, disabled, key, press: 'keyboard' }} bind:this={element} class="keyflow-key keyflow-flick-key {className}"
   class:pressed={pressed || dragging} data-flick={dragging ? direction ?? 'tap' : undefined}
-  style:flex-grow={width} style:--key-color={color ?? (hue === undefined ? 'var(--primary, currentColor)' : `color-mix(in srgb, hsl(${hue} 65% 55%) 60%, var(--primary, #fff))`)}
+  style:flex-grow={width} style:--key-color={color ?? (hue === undefined ? 'var(--primary, currentColor)' : key_hue_color(hue))}
   aria-label={label ?? key} aria-describedby={descriptionId} {disabled}
   onpointerdown={start} onpointermove={move} onpointerup={release}
   onpointercancel={(event) => { if (event.pointerId === pointer) cancel(); }}

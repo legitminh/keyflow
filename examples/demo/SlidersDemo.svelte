@@ -3,7 +3,7 @@
   import {
     Keyflow, Document, SliderCore, HorizontalHoverSlider, VerticalHoverSlider,
     HorizontalPositionalSlider, VerticalPositionalSlider, HorizontalSlider, BoundedText, Interactable, InputFrame,
-    StaticButton, Button, KeyboardKeyDisplay, create_input_frame, input_frame_manager,
+    StaticButton, Button, KeyboardKeyDisplay, create_input_frame, input_frame_manager, color_engine, set_color_engine,
     type SliderController
   } from '../../src/lib/index.js';
   import '../../src/lib/styles.css';
@@ -34,6 +34,8 @@
         <label><input type="checkbox" bind:checked={mounted} /> Mount sliders</label>
         <label><input type="checkbox" bind:checked={rebound} /> Use J/K instead of left/right</label>
         <label><input type="checkbox" bind:checked={showColors} /> Show color samples</label>
+        <label><input type="checkbox" checked={color_engine.space === 'hsl'}
+          onchange={(event) => set_color_engine(event.currentTarget.checked ? 'hsl' : 'oklch')} /> Use HSL colors</label>
         <button type="button" onclick={() => input_frame_manager.push(child)}>Open child frame</button>
         <button type="button" onclick={() => { horizontal = 50; vertical = 50; positional = 50; positionalVertical = 50; custom = 50; }}>Reset values</button>
       </div>

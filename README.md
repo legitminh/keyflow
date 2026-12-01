@@ -163,7 +163,7 @@ Use `children(context)` to append custom controls, `bind:open` for state, or `bi
 <HorizontalHoverSlider bind:value={volume} label="Volume" min={0} max={100} step={1} />
 ```
 
-The public `f(b, h, i)` / `distribute_color()` function generates unique ordered color buckets with the requested adjacent gap. Buttons and virtual keys share `f(256, 32, key_index)` through `key_color_hue()`; multi-key routes use sequential indices. Out-of-range indices have no highlight color. Read the [slider and color API guide](docs/sliders-and-colors.md) for setup, custom composition, named-key slots, and distribution guarantees, or visit `/sliders`.
+The public `f(b, h, i)` / `distribute_color()` function generates unique ordered color buckets with the requested adjacent gap. Buttons and virtual keys share `f(256, 32, key_index)` through `key_color_hue()`; multi-key routes use sequential indices. Out-of-range indices have no highlight color. Hues render through a color engine that uses OKLCH by default, so every hue has the same perceived lightness; pass `colorEngine: 'hsl'` (the pre-0.19 look) or a custom `{ color, mix }` engine to `initializeKeyflow`, or call `set_color_engine()` at any time. Read the [slider and color API guide](docs/sliders-and-colors.md) for setup, custom composition, named-key slots, and distribution guarantees, or visit `/sliders`.
 
 ### Hover buttons
 

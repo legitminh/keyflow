@@ -109,24 +109,56 @@ You can also replace the controls of a preset with a snippet:
 
 `HoverButton` itself now accepts optional `keys`. When supplied, it composes `StaticInteractable` and `StaticButtonDisplay` with a hover/focus overlay. Omitting `keys` preserves its automatic shortcut and priority behavior. `StaticButtonDisplay` also accepts `overlay` for custom compositions.
 
+## Color engine
+
+Hues become CSS colors through a color engine. The default engine is OKLCH: shortcut colors use `oklch(0.7 0.2 hue)` and virtual-key outlines use `oklch(0.68 0.12 hue)` mixed 60% with `--primary` in `oklab`. Unlike HSL, every hue then has the same perceived lightness and chroma, so yellow and blue keypaths carry the same weight. Translucent tints (route backgrounds, highlights, floods) use the same color with an alpha channel.
+
+Choose an engine when initializing, or change it at any time; mounted buttons and keys update immediately:
+
+```ts
+import { initializeKeyflow, set_color_engine } from '@legitminh/keyflow';
+
+initializeKeyflow({ colorEngine: 'hsl' }); // Keyflow's look before 0.19
+set_color_engine('oklch');                  // back to the default
+
+// Custom engine: role is 'shortcut' or 'key'; alpha is 0–1.
+set_color_engine({
+  color: (hue, role, alpha) => `oklch(${role === 'key' ? 0.6 : 0.75} 0.15 ${hue} / ${alpha})`,
+  mix: 'oklch' // color-mix() space for key outlines; defaults to 'oklab'
+});
+```
+
+Return a plain CSS color function from `color`: flood colors are painted on a canvas. The engine is not saved as a user preference.
+
+| Export | Purpose |
+| --- | --- |
+| `color_engine` | Reactive active engine: `{ space, color, mix }`, with `space` `'oklch'`, `'hsl'` or `'custom'` |
+| `set_color_engine(space \| engine)` | Switch to a built-in space or a custom engine; unknown spaces throw `RangeError` |
+| `hue_color(hue, role?, alpha?)` | CSS color for a hue with the active engine (`role` defaults to `'shortcut'`, `alpha` to 1) |
+| `key_hue_color(hue)` | Virtual-key outline color with the active engine |
+| `color_engines` | The frozen built-in `oklch` and `hsl` engines |
+| `engine_hue_color(engine, …)`, `engine_key_color(engine, hue)` | The same formatting for an explicit engine, without reactive state |
+
+Components that consume the colors read these CSS custom properties on `.button`: `--shortcut-hue`, `--shortcut-tint` (12.5% alpha), `--shortcut-pending` (25%), `--shortcut-tint-active` (35%) and `--shortcut-pending-active` (75%). Virtual keys set `--key-color`.
+
 ## Color distributor API
 
 ```ts
-import { f, distribute_color, color_hue, key_color_index, key_color_hue, shortcut_color_hue } from '@legitminh/keyflow';
+import { f, distribute_color, color_hue, key_color_index, key_color_hue, shortcut_color_hue, hue_color } from '@legitminh/keyflow';
 
 f(256, 32, 0); // 0
 f(256, 32, 1); // 32
 f(256, 32, 8); // 16
 distribute_color(256, 32, 256); // undefined: no color beyond the space
 const hue = key_color_hue('a'); // CSS degrees
-const color = hue === undefined ? undefined : `hsl(${hue} 100% 50%)`;
+const color = hue === undefined ? undefined : hue_color(hue); // oklch(0.7 0.2 …) by default
 ```
 
 `f(b, h, i)` and `distribute_color(b, h, i)` are the same pure function. They return an integer bucket in `[0, b)` for integer indices in `[0, b)`. All `b` outputs are unique; absolute differences between consecutive outputs are at least `h`. This is an absolute bucket difference, as in the supplied specification, rather than a distance around the circular wrap. `b` must be a positive safe integer and `h` a nonnegative safe integer no larger than `floor(b / 2)` for `b > 1`. Impossible gaps and invalid parameters throw `RangeError`. Out-of-range or noninteger indices return `undefined`, without wrapping or highlighting.
 
 For the default `(256, 32)`, the sequence exactly follows binary subdivision: eight jumps of 32 at offsets `0`, `16`, `8`, `24`, `4`, and so on. Each query computes the bit-reversed cycle offset without an intermediate array. When the next power of two does not divide `b`, or there are fewer than three jumps, a descending-half interleave preserves uniqueness and the minimum gap. The unmodified subdivision formula would omit buckets or violate the gap in those cases; for example `(64, 32)` would otherwise include the adjacent pair `32, 16`.
 
-`color_hue(index)` converts `f(256, 32, index)` to CSS HSL degrees by multiplying by `360 / 256`. There are 256 buckets; CSS hue itself uses a 360-degree turn.
+`color_hue(index)` converts `f(256, 32, index)` to CSS hue degrees by multiplying by `360 / 256`. There are 256 buckets; CSS hue itself uses a 360-degree turn.
 
 ### Key space and button ordering
 

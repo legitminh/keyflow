@@ -8,6 +8,8 @@ import { set_available_keys } from './stores/input.js';
 import { configure_input_frames } from './input-frames.js';
 import { detect_shortcut_platform, type ShortcutPlatform } from './shortcuts.js';
 import { set_font } from './stores/font.svelte.js';
+import { set_color_engine } from './stores/color-engine.svelte.js';
+import type { ColorEngine, ColorSpace } from './color-engine.js';
 import type { KeyflowFont } from './fonts.js';
 
 export interface KeyflowOptions {
@@ -31,6 +33,11 @@ export interface KeyflowOptions {
    * Not saved as a preference; call `set_text_font` / `set_keypath_font` to change them later.
    */
   fonts?: { text?: KeyflowFont; keypath?: KeyflowFont };
+  /**
+   * Color space for shortcut and key hues: `'oklch'` (default), `'hsl'`, or a custom engine.
+   * Not saved as a preference; call `set_color_engine` to change it later.
+   */
+  colorEngine?: ColorSpace | ColorEngine;
 }
 
 /** Initialize one full-page Keyflow application. Returns listener cleanup. */
@@ -43,6 +50,7 @@ export function initializeKeyflow(options: KeyflowOptions = {}) {
     themes.splice(0, themes.length, ...options.themes);
   }
   if (options.keys) set_available_keys(options.keys);
+  if (options.colorEngine) set_color_engine(options.colorEngine);
   const savedSize = Number(readPreference('min_box'));
   min_box.set(Number.isFinite(savedSize) && savedSize > 0 ? savedSize : (options.minBox ?? 48));
   const savedTheme = readPreference('theme_id');
