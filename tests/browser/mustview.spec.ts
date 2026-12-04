@@ -58,3 +58,26 @@ test.describe('lockstep paging around must_view blocks', () => {
     expect(await scrollTop(page)).toBeCloseTo(up_from - page_pixels, 0);
   });
 });
+
+test('page_windows cuts the viewport into pages of its own size, starting a page at a cut-off must_view block', async ({ page }) => {
+  await page.goto('/mustview');
+  await expect(page.locator('#short')).toBeVisible();
+  const height = await page.locator('[data-keyflow-scroll-viewport]').evaluate((node) => node.clientHeight);
+  const pages = await page.evaluate(() => (window as unknown as { pages: () => { start: number; end: number }[] }).pages());
+  const size = Math.floor(height / 32) * 32;
+  for (const { start, end } of pages) expect(end - start).toBe(size);
+  expect(pages[0].start).toBe(0);
+  // The short block (500–900) is cut by the first page's end, so the second page starts at it.
+  expect(pages[1].start).toBe(500);
+  // The pages reach the end of the content, and none is clamped back.
+  expect(pages.at(-1)!.end).toBeGreaterThanOrEqual(5900);
+  for (let i = 1; i < pages.length; i++) expect(pages[i].start).toBeGreaterThan(pages[i - 1].start);
+});
+
+test('an offscreen camera pages by its own full size, not the part inside the window', async ({ page }) => {
+  await page.goto('/mustview?offscreen');
+  await expect(page.locator('#short')).toBeAttached();
+  const pages = await page.evaluate(() => (window as unknown as { pages: () => { start: number; end: number }[] }).pages());
+  // The viewport is 3000px tall, far below the window, and starts off screen.
+  expect(pages[0].end - pages[0].start).toBe(Math.floor(3000 / 32) * 32);
+});

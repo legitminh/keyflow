@@ -46,6 +46,8 @@ export {
 export {
   page_down,
   page_up,
+  page_windows,
+  type PageWindow,
   scroll_to,
   scroll_to_hash,
   update_viewport,

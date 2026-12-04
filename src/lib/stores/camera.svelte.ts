@@ -14,6 +14,11 @@ export type ScrollDirection = 'vertical' | 'horizontal';
  * pages of its own size; a viewport only knows itself.
  */
 export class ScrollCamera {
+  /**
+   * An offscreen viewport (printing one page by page, say): its usable area is its own box, not
+   * clipped to the window and not covered by overlays.
+   */
+  offscreen = false;
   /** The input frame the viewport was mounted in: lockstep gestures follow the topmost frame. */
   frame: InputFrameController = root_input_frame;
   /** Set by `Camera`'s `direction`: paging, `scroll_to` and must_view follow this axis. */
@@ -37,7 +42,11 @@ const across = (camera: ScrollCamera) => camera.axis === 'horizontal';
 /** The scroll position along the camera's axis. */
 const position = (camera: ScrollCamera) => (across(camera) ? camera.x : camera.y);
 /** A new, independent scroll tracker: pass it to a `Camera` (and its `ScrollIndicator`). */
-export const create_camera = () => new ScrollCamera();
+export const create_camera = ({ offscreen = false }: { offscreen?: boolean } = {}) => {
+  const camera = new ScrollCamera();
+  camera.offscreen = offscreen;
+  return camera;
+};
 /**
  * Legacy root camera: the first `Camera` mounted in the root input frame without its own camera
  * uses it while it is free, so single-`Document` apps keep reading `state_viewport`.
@@ -140,7 +149,8 @@ export const update_viewport = (candidate?: unknown) => {
       left: parseFloat(style.paddingLeft) || 0, right: parseFloat(style.paddingRight) || 0 };
     paddings.set(world, base);
   }
-  const rect = client_bounds(viewport), usable = usable_viewport(viewport), reservation = usable_viewport(viewport, true);
+  const rect = client_bounds(viewport);
+  const usable = camera.offscreen ? rect : usable_viewport(viewport), reservation = camera.offscreen ? rect : usable_viewport(viewport, true);
   const top = Math.max(0, usable.top - rect.top), bottom = Math.max(0, rect.bottom - usable.bottom);
   const left = Math.max(0, usable.left - rect.left), right = Math.max(0, rect.right - usable.right);
   for (const [property, value] of [['paddingTop', base.top + Math.max(0, reservation.top - rect.top)], ['paddingBottom', base.bottom + Math.max(0, rect.bottom - reservation.bottom)],
@@ -160,19 +170,43 @@ export const update_viewport = (candidate?: unknown) => {
   camera.world_height = Math.ceil(camera.world_pixels / page_pixels(camera));
   sync_native_scroll(camera);
 };
-/** Pages forward: down, or right in a horizontal viewport. */
-export const page_down = (candidate?: unknown) => {
-  const camera = resolve_camera(candidate);
-  update_viewport(camera);
-  const page = page_pixels(camera), top = position(camera), bottom = top + page;
-  if (top >= max_y(camera)) return;
+/** Where paging forward from `top` lands (unclamped). */
+function next_page(camera: ScrollCamera, top: number) {
+  const page = page_pixels(camera), bottom = top + page;
   let target = bottom;
   // A must_view block cut off by the bottom edge is aligned to the top edge instead of paging past it,
   // but only when the hidden part is shorter than a page; taller blocks page normally. Requiring
   // start > top keeps the alignment moving in the requested direction.
   for (const { start, end } of must_view_spans(camera)) if (start > top && start < bottom && end > bottom && end - bottom < page) target = Math.min(target, start);
-  scroll_to(target, 'smooth', camera);
+  return target;
+}
+/** Pages forward: down, or right in a horizontal viewport. */
+export const page_down = (candidate?: unknown) => {
+  const camera = resolve_camera(candidate);
+  update_viewport(camera);
+  const top = position(camera);
+  if (top >= max_y(camera)) return;
+  scroll_to(next_page(camera, top), 'smooth', camera);
 };
+/** One page of a viewport: [start, end) along its axis, in px from the start of its content. */
+export interface PageWindow { start: number; end: number }
+/**
+ * Every page of a viewport, as paging forward from the start visits them, without the last one
+ * clamped to the end of the content: the viewport cut into pages (for printing it, say). Each is
+ * one page of the viewport's own size, and must_view blocks start a page instead of being cut.
+ */
+export function page_windows(candidate?: unknown): PageWindow[] {
+  const camera = resolve_camera(candidate);
+  update_viewport(camera);
+  const page = page_pixels(camera), length = camera.world_pixels, windows: PageWindow[] = [];
+  for (let start = 0; start < length - 0.5 && windows.length < 100000;) {
+    windows.push({ start, end: start + page });
+    const next = next_page(camera, start);
+    if (next <= start) break;
+    start = next;
+  }
+  return windows;
+}
 /** Pages back: up, or left in a horizontal viewport. */
 export const page_up = (candidate?: unknown) => {
   const camera = resolve_camera(candidate);
