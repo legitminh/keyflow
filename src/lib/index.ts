@@ -50,6 +50,8 @@ export {
   scroll_to_hash,
   update_viewport,
   state_viewport,
+  create_camera,
+  ScrollCamera,
   y_pixels,
   type ScrollDirection
 } from './stores/camera.svelte.js';

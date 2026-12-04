@@ -10,9 +10,19 @@
   import type { InputToken } from '../stores/input.js';
   import { active_input_frame } from '../input-frames.js';
   import { get_input_frame } from '../input-frame-context.js';
-  import { viewport_for } from '../stores/camera.svelte.js';
   const frame = get_input_frame();
-  const camera = viewport_for(frame);
+  /**
+   * A node's place on the page, the same at any scroll position: its offset in the scroll world it
+   * sits in, plus where that world's viewport sits (itself measured the same way when nested).
+   */
+  function page_position(node: Element): { top: number; left: number } {
+    const rect = node.getBoundingClientRect();
+    const world = node.parentElement?.closest('[data-keyflow-scroll-world]');
+    const viewport = world?.closest('[data-keyflow-scroll-viewport]');
+    if (!world || !viewport) return { top: rect.top, left: rect.left };
+    const origin = world.getBoundingClientRect(), base = page_position(viewport);
+    return { top: rect.top - origin.top + base.top, left: rect.left - origin.left + base.left };
+  }
 
   let {
     children = undefined,
@@ -47,8 +57,7 @@
   $effect(() => {
     const token = myToken;
     const explicitPriority = priority;
-    // Re-measure when the camera or element becomes available, without tracking token writes.
-    camera.world;
+    // Re-measure when the element becomes available, without tracking token writes.
     element;
     if (!token) return;
     untrack(() => {
@@ -67,11 +76,9 @@
   const is_positional_priority = $derived(priority === undefined);
 
   function update_priority() {
-    if (is_positional_priority && camera.world && element && myToken) {
-      const rect = element.getBoundingClientRect();
-      const world_rect = camera.world?.getBoundingClientRect();
-      myToken.priority =
-        (rect.top - world_rect.top) * window.innerWidth + (rect.left - world_rect.left);
+    if (is_positional_priority && element?.isConnected && myToken) {
+      const { top, left } = page_position(element);
+      myToken.priority = top * window.innerWidth + left;
       frame.update(myToken, myToken.priority);
     }
   }

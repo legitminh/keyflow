@@ -8,7 +8,14 @@ import { client_bounds, usable_viewport } from '../viewport.js';
 /** The axis a scroll viewport scrolls and pages along. */
 export type ScrollDirection = 'vertical' | 'horizontal';
 
-class StateViewport {
+/**
+ * One scroll viewport's own tracker: its element, its position and its size. Every `Camera` owns
+ * one (see `create_camera`), so any number of viewports scroll and page independently, each by
+ * pages of its own size; a viewport only knows itself.
+ */
+export class ScrollCamera {
+  /** The input frame the viewport was mounted in: lockstep gestures follow the topmost frame. */
+  frame: InputFrameController = root_input_frame;
   /** Set by `Camera`'s `direction`: paging, `scroll_to` and must_view follow this axis. */
   axis = $state<ScrollDirection>('vertical');
   viewport_width = $state(0);
@@ -26,29 +33,60 @@ class StateViewport {
   inset_left = $state(0);
   inset_right = $state(0);
 }
-const across = (camera: StateViewport) => camera.axis === 'horizontal';
+const across = (camera: ScrollCamera) => camera.axis === 'horizontal';
 /** The scroll position along the camera's axis. */
-const position = (camera: StateViewport) => (across(camera) ? camera.x : camera.y);
-/** Legacy root camera. Menu cameras never overwrite the root's position or bounds. */
-export const state_viewport = new StateViewport();
-const cameras = new WeakMap<InputFrameController, StateViewport>([[root_input_frame, state_viewport]]);
-export function viewport_for(frame: InputFrameController) {
-  let camera = cameras.get(frame);
-  if (!camera) { camera = new StateViewport(); cameras.set(frame, camera); }
+const position = (camera: ScrollCamera) => (across(camera) ? camera.x : camera.y);
+/** A new, independent scroll tracker: pass it to a `Camera` (and its `ScrollIndicator`). */
+export const create_camera = () => new ScrollCamera();
+/**
+ * Legacy root camera: the first `Camera` mounted in the root input frame without its own camera
+ * uses it while it is free, so single-`Document` apps keep reading `state_viewport`.
+ */
+export const state_viewport = new ScrollCamera();
+/** Cameras held by a mounted `Camera`, in mount order. */
+const held = new Set<ScrollCamera>();
+/** The camera last held in each input frame: a `ScrollIndicator` given no camera follows it. */
+const latest = new WeakMap<InputFrameController, ScrollCamera>();
+/**
+ * Called by `Camera` as it mounts: holds `camera`, or, given none, the legacy root camera while it
+ * is free in the root frame, else a new camera. Release it with `release_camera`.
+ */
+export function hold_camera(frame: InputFrameController, camera?: ScrollCamera) {
+  camera ??= frame === root_input_frame && !held.has(state_viewport) ? state_viewport : create_camera();
+  camera.frame = frame;
+  held.add(camera);
+  latest.set(frame, camera);
   return camera;
 }
+export function release_camera(camera: ScrollCamera) {
+  held.delete(camera);
+}
+/** The camera last held in `frame` (a `ScrollIndicator` beside its `Camera`). */
+export const frame_camera = (frame: InputFrameController) => latest.get(frame);
+const live = () => [...held].filter((camera) => camera.viewport?.isConnected);
+/** The topmost input frame that has a mounted viewport. */
+function top_frame() {
+  const frames = new Set(live().map((camera) => camera.frame));
+  return [...get(input_frame_manager.stack)].reverse().find((frame) => frames.has(frame));
+}
+/**
+ * Whether pointer gestures may scroll this camera: its frame is the topmost frame with a viewport
+ * (an open menu masks the page underneath). Several viewports in that frame are all live.
+ */
+export const camera_live = (camera: ScrollCamera) => { const top = top_frame(); return !top || camera.frame === top; };
+/**
+ * The default camera for `scroll_to`, `page_down` and `page_up` called without one: the first
+ * mounted viewport of the topmost frame (the legacy root camera when nothing is mounted).
+ */
 export function active_viewport() {
-  for (const frame of [...get(input_frame_manager.stack)].reverse()) {
-    const camera = cameras.get(frame);
-    if (camera?.viewport?.isConnected) return camera;
-  }
-  return state_viewport;
+  const top = top_frame();
+  return live().find((camera) => camera.frame === top) ?? state_viewport;
 }
 /** Legacy root position mirror. Use scroll_to() for the active scroll frame. */
 export const y_pixels = new Tween(0, { duration: 300, easing: cubicOut });
 const must_views = new Set<HTMLElement>();
 export const register_must_view = (node: HTMLElement) => { must_views.add(node); return () => { must_views.delete(node); }; };
-const must_view_spans = (camera: StateViewport) => {
+const must_view_spans = (camera: ScrollCamera) => {
   if (!camera.world) return [];
   const world = camera.world.getBoundingClientRect();
   const start = across(camera) ? world.left + camera.inset_left : world.top + camera.inset_top;
@@ -59,11 +97,11 @@ const must_view_spans = (camera: StateViewport) => {
     });
 };
 /** One page along the camera's axis: whole grid cells of the usable viewport. */
-const page_pixels = (camera: StateViewport) => Math.max(1, (across(camera) ? camera.viewport_width : camera.viewport_height) * min_box.value);
-const max_y = (camera: StateViewport) => !camera.viewport ? 0 : across(camera)
+const page_pixels = (camera: ScrollCamera) => Math.max(1, (across(camera) ? camera.viewport_width : camera.viewport_height) * min_box.value);
+const max_y = (camera: ScrollCamera) => !camera.viewport ? 0 : across(camera)
   ? Math.max(0, camera.viewport.scrollWidth - camera.viewport.clientWidth)
   : Math.max(0, camera.viewport.scrollHeight - camera.viewport.clientHeight);
-const resolve_camera = (value: unknown) => value instanceof StateViewport ? value : active_viewport();
+const resolve_camera = (value: unknown) => value instanceof ScrollCamera ? value : active_viewport();
 export const sync_native_scroll = (candidate?: unknown) => {
   const camera = resolve_camera(candidate);
   if (!camera.viewport) return;

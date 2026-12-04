@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { page_down, page_up, viewport_for } from '../../../stores/camera.svelte.js';
+  import { create_camera, frame_camera, page_down, page_up, type ScrollCamera } from '../../../stores/camera.svelte.js';
   import { get_input_frame } from '../../../input-frame-context.js';
-  const camera = viewport_for(get_input_frame());
+  import { untrack } from 'svelte';
   import type { ScrollKeys } from '../../../scroll.js';
   import StaticButton from '../../StaticButton.svelte';
   import Button from '../../Button.svelte';
@@ -23,7 +23,12 @@
     });
   });
 
-  let { keys = {} }: { keys?: ScrollKeys | false } = $props();
+  let { keys = {}, camera: own }: {
+    keys?: ScrollKeys | false;
+    /** The viewport this indicator pages; by default the `Camera` mounted just before it in this frame. */
+    camera?: ScrollCamera;
+  } = $props();
+  const camera = untrack(() => own) ?? frame_camera(get_input_frame()) ?? create_camera();
   // A horizontal viewport pages right and left.
   const forward = $derived(camera.axis === 'horizontal' ? '→' : '↓');
   const back = $derived(camera.axis === 'horizontal' ? '←' : '↑');

@@ -14,6 +14,7 @@ import MustViewDemo from './MustViewDemo.svelte';
 import GlideDemo from './GlideDemo.svelte';
 import FontsDemo from './FontsDemo.svelte';
 import HorizontalDemo from './HorizontalDemo.svelte';
+import ViewportsDemo from './ViewportsDemo.svelte';
 const component = window.location.pathname === '/scrollframes' ? ScrollFramesDemo
   : window.location.pathname === '/flow' ? App
   : window.location.pathname === '/stack' ? StackDemo
@@ -28,5 +29,6 @@ const component = window.location.pathname === '/scrollframes' ? ScrollFramesDem
   : window.location.pathname === '/glide' ? GlideDemo
   : window.location.pathname === '/fonts' ? FontsDemo
   : window.location.pathname === '/horizontal' ? HorizontalDemo
+  : window.location.pathname === '/viewports' ? ViewportsDemo
   : window.location.pathname === '/static' ? StaticDemo : StackDemo;
 mount(component, { target: document.getElementById('app')! });

@@ -15,6 +15,7 @@
   import InputFrame from './InputFrame.svelte';
   import Button from './Button.svelte';
   import Camera from './scroll/vertical/Camera.svelte';
+  import { create_camera } from '../stores/camera.svelte.js';
   import ScrollIndicator from './scroll/vertical/ScrollIndicator.svelte';
   import { visibility } from '../actions/visibility.js';
   import { observe_viewports, refresh_viewports, usable_viewport } from '../viewport.js';
@@ -207,12 +208,14 @@
     frame.dispose();
     unsubscribe?.();
   });
+  /** The menu page's own scroll viewport. */
+  const menuCamera = create_camera();
 </script>
 
 <svelte:window onkeydown={navigate} />
 {#snippet menu()}
   <section id={panelId} class="subkeyframe-panel" aria-label={label} tabindex="-1" bind:this={panel}>
-    <Camera class="subkeyframe-viewport" worldClass="subkeyframe-world">
+    <Camera class="subkeyframe-viewport" worldClass="subkeyframe-world" camera={menuCamera}>
 {#if presentation === 'overlay'}<p class="subkeyframe-title">{label}</p>{/if}
     {#if items.length}
       <ul class="subkeyframe-items">
@@ -242,7 +245,7 @@
       {#if exitTrigger !== null}<StaticButtonDisplay token={back} children={backContent} />{:else}{backLabel}{/if}
     </button>
     </Camera>
-    <ScrollIndicator />
+    <ScrollIndicator camera={menuCamera} />
   </section>
 {/snippet}
 

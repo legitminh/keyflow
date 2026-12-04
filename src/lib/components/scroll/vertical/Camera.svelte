@@ -7,18 +7,23 @@ nothing to scroll vertically.
 
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { ScrollDirection } from '../../../stores/camera.svelte.js';
-  let { children, class: className = 'viewport', worldClass = 'world', direction = 'vertical' }: {
+  import type { ScrollCamera, ScrollDirection } from '../../../stores/camera.svelte.js';
+  let { children, class: className = 'viewport', worldClass = 'world', direction = 'vertical', camera: own }: {
     children: Snippet; class?: string; worldClass?: string;
     /** The axis the viewport scrolls and pages along. */
     direction?: ScrollDirection;
+    /**
+     * This viewport's own tracker (`create_camera()`); share it with its `ScrollIndicator`. Without
+     * one the viewport makes its own (the first in the page uses the legacy `state_viewport`).
+     */
+    camera?: ScrollCamera;
   } = $props();
 
   import {
     update_viewport,
     sync_native_scroll,
     scroll_to_hash,
-    viewport_for, active_viewport,
+    hold_camera, release_camera, camera_live,
     page_down,
     page_up
   } from '../../../stores/camera.svelte.js';
@@ -27,7 +32,8 @@ nothing to scroll vertically.
   import { lockstep_scrolling } from '../../../stores/scroll.svelte.js';
   import { get_input_frame } from '../../../input-frame-context.js';
   import { observe_viewports, invalidate_viewports } from '../../../viewport.js';
-  const camera = viewport_for(get_input_frame());
+  // Each viewport tracks only itself: its position, its size and so its page step.
+  const camera = hold_camera(get_input_frame(), untrack(() => own));
   const measure = () => update_viewport(camera);
   const hash = () => scroll_to_hash(camera);
   const horizontal = $derived(direction === 'horizontal');
@@ -62,7 +68,7 @@ nothing to scroll vertically.
     function wheelHandler(e: WheelEvent) {
       // A horizontal viewport pages on whichever wheel axis moved most (trackpads swipe sideways).
       const delta = horizontal && Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (active_viewport() !== camera || (e.target instanceof Element && e.target.closest('[data-keyflow-scroll-viewport]') !== viewport) || e.ctrlKey || delta === 0) return;
+      if (!camera_live(camera) || (e.target instanceof Element && e.target.closest('[data-keyflow-scroll-viewport]') !== viewport) || e.ctrlKey || delta === 0) return;
       e.preventDefault();
       if (Date.now() - last_scroll_time > scroll_delay) {
         if (delta > 0) {
@@ -82,7 +88,7 @@ nothing to scroll vertically.
     let last_scroll_time = 0;
 
     function touchStart(e: TouchEvent) {
-      if (active_viewport() !== camera || (e.target instanceof Element && e.target.closest('[data-keyflow-scroll-viewport]') !== viewport) || !e.touches?.length) return;
+      if (!camera_live(camera) || (e.target instanceof Element && e.target.closest('[data-keyflow-scroll-viewport]') !== viewport) || !e.touches?.length) return;
       touchStartY = along(e.touches[0]);
       lastTouchY = touchStartY;
     }
@@ -155,6 +161,7 @@ nothing to scroll vertically.
       window.removeEventListener('hashchange', hash);
       window.removeEventListener('resize', measure);
       camera.viewport = undefined; camera.world = undefined;
+      release_camera(camera);
     };
   });
 </script>

@@ -2,7 +2,7 @@
 
 A reusable interaction system extracted from minh.website: keyboard-routed buttons, translucent shortcut labels, color-flood transitions, persistent themes and grid zoom, and lockstep page scrolling.
 
-Built for **Svelte 5**, with no SvelteKit or site-content dependency. Mount one `Keyflow` root and one `Document` per page. State and preferences are shared across that application; independent embedded instances are not supported. The optional stylesheet sets document-wide typography, colors, and overflow for this full-page user flow.
+Built for **Svelte 5**, with no SvelteKit or site-content dependency. Mount one `Keyflow` root per page, with one or more `Document`s. State and preferences are shared across that application; independent embedded instances are not supported. The optional stylesheet sets document-wide typography, colors, and overflow for this full-page user flow.
 
 ## Input frames and virtual keyboards
 
@@ -357,6 +357,8 @@ The document’s down/up controls stay available whenever content overflows, inc
 Use `<Document scrollKeys={{ down: 'pagedown', up: 'pageup' }}>` to customize the paging shortcuts. Omitted directions keep automatic shortcuts. Use `<Document scrollKeys={false}>` to omit the controls, or mount `Camera` on its own for a scrollable region without default keys. When using `Camera` with a separate `ScrollIndicator`, pass the same configuration as its `keys` prop. Wheel/touch paging is owned by `Camera` and continues to follow the pointer preference even without an indicator.
 
 `<Document direction="horizontal">` (or `Camera direction="horizontal"`) scrolls and pages sideways. The world grows as wide as its content and fills the viewport's height. The paging controls show → and ← (`scrollKeys.down` pages right, `up` pages left), and pages are whole grid cells of the viewport's width. `must_view` blocks are aligned to the left or right edge instead of the top or bottom. With `lockstep`, wheel and swipe gestures page left and right on whichever axis moved most. With native scrolling, a vertical wheel scrolls sideways unless the viewport can also scroll vertically. Shift+wheel, trackpads and the scrollbar work as usual. `scroll_to` positions and `x` (alongside `y`) are measured from the left. See `/horizontal` in the demo.
+
+Every `Document` and `Camera` owns its own scroll tracker, a `ScrollCamera`, so a page can hold any number of viewports that scroll independently. Each pages by its own size, its paging controls and wheel gestures move only itself, and it only knows its own position. Pass `camera={create_camera()}` to share a tracker between a `Camera` and a separate `ScrollIndicator`, and pass that camera to `scroll_to(y, behavior, camera)`, `page_down(camera)` or `page_up(camera)`. Without one these functions act on the first viewport of the topmost input frame. The page's first viewport in the root frame uses the legacy `state_viewport`. Menus get their own camera, and while a menu is open, wheel and swipe gestures go only to the viewports in it. See `/viewports` in the demo.
 
 `scroll_to(y, behavior = 'smooth')` scrolls to a clamped pixel position in either mode. Use `scroll_to(savedPosition, 'instant')` after updating a screen to restore its position. `state_viewport.y` always reflects the current visible position; consumers do not need to change camera transforms or native offsets themselves. Migrate integrations that assigned `state_viewport.y` or `y_pixels` directly to `scroll_to()`. `y_pixels` remains a readable position mirror for compatibility.
 
