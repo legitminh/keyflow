@@ -1,10 +1,18 @@
-<!-- Camera.svelte 
-Unlocks scrollability for content within the world
+<!-- Camera.svelte
+Unlocks scrollability for content within the world. `direction="horizontal"` scrolls and pages
+sideways: the world grows as wide as its content, wheel and swipe gestures page left and right
+(lockstep), and with native scrolling a vertical wheel scrolls sideways while the viewport has
+nothing to scroll vertically.
 -->
 
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  let { children, class: className = 'viewport', worldClass = 'world' }: { children: Snippet; class?: string; worldClass?: string } = $props();
+  import type { ScrollDirection } from '../../../stores/camera.svelte.js';
+  let { children, class: className = 'viewport', worldClass = 'world', direction = 'vertical' }: {
+    children: Snippet; class?: string; worldClass?: string;
+    /** The axis the viewport scrolls and pages along. */
+    direction?: ScrollDirection;
+  } = $props();
 
   import {
     update_viewport,
@@ -22,10 +30,29 @@ Unlocks scrollability for content within the world
   const camera = viewport_for(get_input_frame());
   const measure = () => update_viewport(camera);
   const hash = () => scroll_to_hash(camera);
+  const horizontal = $derived(direction === 'horizontal');
 
+  $effect.pre(() => { camera.axis = direction; });
   $effect(() => {
     void min_box.value;
+    void direction;
     untrack(measure);
+  });
+
+  // Native scrolling in a horizontal viewport: a vertical wheel scrolls sideways, unless the
+  // viewport (or a scroller inside it) can scroll vertically itself.
+  $effect(() => {
+    const viewport = camera.viewport;
+    if (!horizontal || lockstep_scrolling.enabled || !viewport) return;
+    function wheel(e: WheelEvent) {
+      if (!viewport || e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      if (e.target instanceof Element && e.target.closest('[data-keyflow-scroll-viewport]') !== viewport) return;
+      if (viewport.scrollHeight > viewport.clientHeight + 1 || viewport.scrollWidth <= viewport.clientWidth) return;
+      e.preventDefault();
+      viewport.scrollLeft += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * viewport.clientWidth : e.deltaY;
+    }
+    viewport.addEventListener('wheel', wheel, { passive: false });
+    return () => viewport.removeEventListener('wheel', wheel);
   });
 
   $effect(() => {
@@ -33,10 +60,12 @@ Unlocks scrollability for content within the world
     if (!lockstep_scrolling.enabled || !viewport) return;
 
     function wheelHandler(e: WheelEvent) {
-      if (active_viewport() !== camera || (e.target instanceof Element && e.target.closest('[data-keyflow-scroll-viewport]') !== viewport) || e.ctrlKey || e.deltaY === 0) return;
+      // A horizontal viewport pages on whichever wheel axis moved most (trackpads swipe sideways).
+      const delta = horizontal && Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (active_viewport() !== camera || (e.target instanceof Element && e.target.closest('[data-keyflow-scroll-viewport]') !== viewport) || e.ctrlKey || delta === 0) return;
       e.preventDefault();
       if (Date.now() - last_scroll_time > scroll_delay) {
-        if (e.deltaY > 0) {
+        if (delta > 0) {
           page_down(camera);
         } else {
           page_up(camera);
@@ -45,7 +74,8 @@ Unlocks scrollability for content within the world
       }
     }
 
-    // Touch-based swipe -> trigger single page up/down per gesture on mobile.
+    // Touch-based swipe -> trigger single page up/down (left/right) per gesture on mobile.
+    const along = (touch: Touch) => (horizontal ? touch.clientX : touch.clientY);
     let touchStartY: number | null = null;
     let lastTouchY: number | null = null;
     const scroll_delay = 400; // ms
@@ -53,13 +83,13 @@ Unlocks scrollability for content within the world
 
     function touchStart(e: TouchEvent) {
       if (active_viewport() !== camera || (e.target instanceof Element && e.target.closest('[data-keyflow-scroll-viewport]') !== viewport) || !e.touches?.length) return;
-      touchStartY = e.touches[0].clientY;
+      touchStartY = along(e.touches[0]);
       lastTouchY = touchStartY;
     }
 
     function touchMove(e: TouchEvent) {
       if (touchStartY === null || !e.touches.length) return;
-      lastTouchY = e.touches[0].clientY;
+      lastTouchY = along(e.touches[0]);
 
       // If the user has moved enough, prevent native scrolling so we
       // can perform a fixed-step page action on touchend.
@@ -134,6 +164,7 @@ Unlocks scrollability for content within the world
   data-keyflow-scroll-viewport
   onscroll={() => { sync_native_scroll(camera); invalidate_viewports(); }}
   class:native-scroll={!lockstep_scrolling.enabled}
+  data-keyflow-scroll-direction={direction}
   class={className}
 >
   <div bind:this={camera.world} class={worldClass} data-keyflow-scroll-world>
@@ -153,5 +184,15 @@ Unlocks scrollability for content within the world
     flex-grow: 1;
     min-height: 0;
     overflow-y: auto;
+  }
+  /* Horizontal: the world is as wide as its content (at least the viewport) and as tall as the viewport. */
+  [data-keyflow-scroll-direction='horizontal'] {
+    min-width: 0;
+    overflow-x: auto;
+  }
+  [data-keyflow-scroll-direction='horizontal'] > [data-keyflow-scroll-world] {
+    width: max-content;
+    min-width: 100%;
+    min-height: 100%;
   }
 </style>

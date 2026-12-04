@@ -50,7 +50,8 @@ export {
   scroll_to_hash,
   update_viewport,
   state_viewport,
-  y_pixels
+  y_pixels,
+  type ScrollDirection
 } from './stores/camera.svelte.js';
 export { flood_covered } from './stores/flood.svelte.js';
 export { must_view } from './actions/must_view.js';

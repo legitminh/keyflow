@@ -5,18 +5,30 @@ import { get } from 'svelte/store';
 import { input_frame_manager, root_input_frame, type InputFrameController } from '../input-frames.js';
 import { client_bounds, usable_viewport } from '../viewport.js';
 
+/** The axis a scroll viewport scrolls and pages along. */
+export type ScrollDirection = 'vertical' | 'horizontal';
+
 class StateViewport {
+  /** Set by `Camera`'s `direction`: paging, `scroll_to` and must_view follow this axis. */
+  axis = $state<ScrollDirection>('vertical');
   viewport_width = $state(0);
   viewport = $state<HTMLDivElement>();
   viewport_pixels = $state(0);
   viewport_height = $state(0);
   y = $state(0);
+  /** The horizontal scroll position, kept like `y` (the paging position of a horizontal viewport). */
+  x = $state(0);
   world_height = $state(0);
   world_pixels = $state(0);
   world = $state<HTMLDivElement>();
   inset_top = $state(0);
   inset_bottom = $state(0);
+  inset_left = $state(0);
+  inset_right = $state(0);
 }
+const across = (camera: StateViewport) => camera.axis === 'horizontal';
+/** The scroll position along the camera's axis. */
+const position = (camera: StateViewport) => (across(camera) ? camera.x : camera.y);
 /** Legacy root camera. Menu cameras never overwrite the root's position or bounds. */
 export const state_viewport = new StateViewport();
 const cameras = new WeakMap<InputFrameController, StateViewport>([[root_input_frame, state_viewport]]);
@@ -38,23 +50,33 @@ const must_views = new Set<HTMLElement>();
 export const register_must_view = (node: HTMLElement) => { must_views.add(node); return () => { must_views.delete(node); }; };
 const must_view_spans = (camera: StateViewport) => {
   if (!camera.world) return [];
-  const top = camera.world.getBoundingClientRect().top + camera.inset_top;
+  const world = camera.world.getBoundingClientRect();
+  const start = across(camera) ? world.left + camera.inset_left : world.top + camera.inset_top;
   return [...must_views].filter((node) => node.closest('[data-keyflow-scroll-viewport]') === camera.viewport)
-    .map((node) => { const rect = node.getBoundingClientRect(); return { start: rect.top - top, end: rect.bottom - top }; });
+    .map((node) => {
+      const rect = node.getBoundingClientRect();
+      return across(camera) ? { start: rect.left - start, end: rect.right - start } : { start: rect.top - start, end: rect.bottom - start };
+    });
 };
-const page_pixels = (camera: StateViewport) => Math.max(1, camera.viewport_height * min_box.value);
-const max_y = (camera: StateViewport) => camera.viewport ? Math.max(0, camera.viewport.scrollHeight - camera.viewport.clientHeight) : 0;
+/** One page along the camera's axis: whole grid cells of the usable viewport. */
+const page_pixels = (camera: StateViewport) => Math.max(1, (across(camera) ? camera.viewport_width : camera.viewport_height) * min_box.value);
+const max_y = (camera: StateViewport) => !camera.viewport ? 0 : across(camera)
+  ? Math.max(0, camera.viewport.scrollWidth - camera.viewport.clientWidth)
+  : Math.max(0, camera.viewport.scrollHeight - camera.viewport.clientHeight);
 const resolve_camera = (value: unknown) => value instanceof StateViewport ? value : active_viewport();
 export const sync_native_scroll = (candidate?: unknown) => {
   const camera = resolve_camera(candidate);
   if (!camera.viewport) return;
   camera.y = camera.viewport.scrollTop;
+  camera.x = camera.viewport.scrollLeft;
   if (camera === state_viewport) void y_pixels.set(camera.y, { duration: 0 });
 };
+/** Scrolls to a clamped pixel position along the viewport's axis (from the left, in a horizontal viewport). */
 export const scroll_to = (y: number, behavior: ScrollBehavior = 'smooth', camera = active_viewport()) => {
   if (!Number.isFinite(y)) return;
   update_viewport(camera);
-  camera.viewport?.scrollTo({ top: Math.max(0, Math.min(y, max_y(camera))), behavior });
+  const target = Math.max(0, Math.min(y, max_y(camera)));
+  camera.viewport?.scrollTo(across(camera) ? { left: target, behavior } : { top: target, behavior });
   sync_native_scroll(camera);
 };
 export const scroll_to_hash = (candidate?: unknown) => {
@@ -64,7 +86,9 @@ export const scroll_to_hash = (candidate?: unknown) => {
   let id: string;
   try { id = decodeURIComponent(window.location.hash.slice(1)); } catch { return; }
   const target = document.getElementById(id);
-  if (target && world.contains(target)) scroll_to(target.getBoundingClientRect().top - world.getBoundingClientRect().top - camera.inset_top, 'instant', camera);
+  if (!target || !world.contains(target)) return;
+  const [rect, origin] = [target.getBoundingClientRect(), world.getBoundingClientRect()];
+  scroll_to(across(camera) ? rect.left - origin.left - camera.inset_left : rect.top - origin.top - camera.inset_top, 'instant', camera);
 };
 const paddings = new WeakMap<HTMLElement, { top: number; bottom: number; left: number; right: number }>();
 export const update_viewport = (candidate?: unknown) => {
@@ -87,18 +111,23 @@ export const update_viewport = (candidate?: unknown) => {
     if (world.style[property] !== next) world.style[property] = next;
   }
   camera.inset_top = top; camera.inset_bottom = bottom;
-  camera.viewport_pixels = Math.max(0, usable.bottom - usable.top);
-  camera.viewport_width = Math.max(0, Math.floor((usable.right - usable.left) / min_box.value));
-  camera.viewport_height = Math.max(1, Math.floor(camera.viewport_pixels / min_box.value));
-  camera.world_pixels = Math.max(0, world.getBoundingClientRect().height - top - bottom);
+  camera.inset_left = left; camera.inset_right = right;
+  // viewport_pixels and world_pixels are lengths along the camera's axis.
+  const usable_width = Math.max(0, usable.right - usable.left), usable_height = Math.max(0, usable.bottom - usable.top);
+  camera.viewport_pixels = across(camera) ? usable_width : usable_height;
+  camera.viewport_width = Math.max(across(camera) ? 1 : 0, Math.floor(usable_width / min_box.value));
+  camera.viewport_height = Math.max(1, Math.floor(usable_height / min_box.value));
+  const world_rect = world.getBoundingClientRect();
+  camera.world_pixels = across(camera) ? Math.max(0, world_rect.width - left - right) : Math.max(0, world_rect.height - top - bottom);
   camera.world_height = Math.ceil(camera.world_pixels / page_pixels(camera));
   sync_native_scroll(camera);
 };
+/** Pages forward: down, or right in a horizontal viewport. */
 export const page_down = (candidate?: unknown) => {
   const camera = resolve_camera(candidate);
   update_viewport(camera);
-  const page = page_pixels(camera), top = camera.y, bottom = top + page;
-  if (camera.y >= max_y(camera)) return;
+  const page = page_pixels(camera), top = position(camera), bottom = top + page;
+  if (top >= max_y(camera)) return;
   let target = bottom;
   // A must_view block cut off by the bottom edge is aligned to the top edge instead of paging past it,
   // but only when the hidden part is shorter than a page; taller blocks page normally. Requiring
@@ -106,10 +135,11 @@ export const page_down = (candidate?: unknown) => {
   for (const { start, end } of must_view_spans(camera)) if (start > top && start < bottom && end > bottom && end - bottom < page) target = Math.min(target, start);
   scroll_to(target, 'smooth', camera);
 };
+/** Pages back: up, or left in a horizontal viewport. */
 export const page_up = (candidate?: unknown) => {
   const camera = resolve_camera(candidate);
   update_viewport(camera);
-  const page = page_pixels(camera), top = camera.y, bottom = top + page;
+  const page = page_pixels(camera), top = position(camera), bottom = top + page;
   let target = top - page;
   // Mirror of page_down: align a block cut off by the top edge to the bottom edge when its hidden part is shorter than a page.
   for (const { start, end } of must_view_spans(camera)) if (end < bottom && end > top && start < top && top - start < page) target = Math.max(target, end - page);

@@ -24,19 +24,22 @@
   });
 
   let { keys = {} }: { keys?: ScrollKeys | false } = $props();
+  // A horizontal viewport pages right and left.
+  const forward = $derived(camera.axis === 'horizontal' ? '→' : '↓');
+  const back = $derived(camera.axis === 'horizontal' ? '←' : '↑');
 </script>
 
 {#if keys !== false && camera.viewport_pixels > 0 && camera.world_pixels > camera.viewport_pixels + 1}
   <div class="scroll" data-keyflow-scroll-controls bind:this={element}>
     {#if keys.down !== undefined}
-      <StaticButton keys={keys.down} on_close={() => page_down(camera)}>&downarrow;</StaticButton>
+      <StaticButton keys={keys.down} on_close={() => page_down(camera)}>{forward}</StaticButton>
     {:else}
-      <Button on_close={() => page_down(camera)} priority={-2}>&downarrow;</Button>
+      <Button on_close={() => page_down(camera)} priority={-2}>{forward}</Button>
     {/if}
     {#if keys.up !== undefined}
-      <StaticButton keys={keys.up} on_close={() => page_up(camera)}>&uparrow;</StaticButton>
+      <StaticButton keys={keys.up} on_close={() => page_up(camera)}>{back}</StaticButton>
     {:else}
-      <Button on_close={() => page_up(camera)} priority={-1}>&uparrow;</Button>
+      <Button on_close={() => page_up(camera)} priority={-1}>{back}</Button>
     {/if}
   </div>
 {/if}
