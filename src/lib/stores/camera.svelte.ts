@@ -19,6 +19,8 @@ export class ScrollCamera {
    * clipped to the window and not covered by overlays.
    */
   offscreen = false;
+  /** A smooth page turn in progress, from one position to another. */
+  paging: { from: number; to: number; timer: ReturnType<typeof setTimeout> } | undefined = undefined;
   /** The input frame the viewport was mounted in: lockstep gestures follow the topmost frame. */
   frame: InputFrameController = root_input_frame;
   /** Set by `Camera`'s `direction`: paging, `scroll_to` and must_view follow this axis. */
@@ -93,16 +95,35 @@ export function active_viewport() {
 }
 /** Legacy root position mirror. Use scroll_to() for the active scroll frame. */
 export const y_pixels = new Tween(0, { duration: 300, easing: cubicOut });
-const must_views = new Set<HTMLElement>();
-export const register_must_view = (node: HTMLElement) => { must_views.add(node); return () => { must_views.delete(node); }; };
+export interface MustViewOptions {
+  /** Opacity while the viewport's edge cuts this block (default `must_view_dimming.opacity`); 1 never dims it. */
+  partial_opacity?: number;
+}
+/**
+ * A must_view block that the viewport's edge cuts off shows at this opacity, a hint of which block
+ * paging anchors next. While a page turns it fades with the scroll, reaching full opacity as the
+ * block settles fully in view (at the viewport's start when paging forward). 1 turns it off.
+ */
+export const must_view_dimming = $state({ opacity: 0.5 });
+const must_views = new Map<HTMLElement | SVGElement, MustViewOptions>();
+export const register_must_view = (node: HTMLElement | SVGElement, options: MustViewOptions = {}) => {
+  must_views.set(node, options);
+  node.setAttribute('data-keyflow-must-view', '');
+  refresh_dimming();
+  return () => {
+    must_views.delete(node);
+    node.removeAttribute('data-keyflow-must-view');
+    node.style.opacity = '';
+  };
+};
 const must_view_spans = (camera: ScrollCamera) => {
   if (!camera.world) return [];
   const world = camera.world.getBoundingClientRect();
   const start = across(camera) ? world.left + camera.inset_left : world.top + camera.inset_top;
-  return [...must_views].filter((node) => node.closest('[data-keyflow-scroll-viewport]') === camera.viewport)
+  return [...must_views.keys()].filter((node) => node.closest('[data-keyflow-scroll-viewport]') === camera.viewport)
     .map((node) => {
       const rect = node.getBoundingClientRect();
-      return across(camera) ? { start: rect.left - start, end: rect.right - start } : { start: rect.top - start, end: rect.bottom - start };
+      return across(camera) ? { node, start: rect.left - start, end: rect.right - start } : { node, start: rect.top - start, end: rect.bottom - start };
     });
 };
 /** One page along the camera's axis: whole grid cells of the usable viewport. */
@@ -117,12 +138,53 @@ export const sync_native_scroll = (candidate?: unknown) => {
   camera.y = camera.viewport.scrollTop;
   camera.x = camera.viewport.scrollLeft;
   if (camera === state_viewport) void y_pixels.set(camera.y, { duration: 0 });
+  const paging = camera.paging;
+  if (paging && Math.abs(position(camera) - paging.to) < 1) end_paging(camera);
+  update_dimming(camera);
 };
+
+/** A block's opacity with the viewport at `top`: dimmed while an edge cuts it, unless it is longer than the view. */
+function view_opacity(span: { start: number; end: number }, top: number, length: number, partial: number) {
+  const EPS = 1;
+  if (span.end - span.start > length + EPS) return 1;
+  if (span.end <= top + EPS || span.start >= top + length - EPS) return 1;
+  return span.start >= top - EPS && span.end <= top + length + EPS ? 1 : partial;
+}
+/** Sets each must_view block's opacity for where the camera is (during a page turn, how far it has turned). */
+export function update_dimming(camera: ScrollCamera) {
+  if (camera.offscreen || !camera.world || !camera.viewport) return;
+  const length = camera.viewport_pixels, now = position(camera), paging = camera.paging;
+  const t = !paging ? 1 : Math.max(0, Math.min(1, (now - paging.from) / (paging.to - paging.from)));
+  for (const span of must_view_spans(camera)) {
+    const partial = must_views.get(span.node)?.partial_opacity ?? must_view_dimming.opacity;
+    const at = (top: number) => view_opacity(span, top, length, partial);
+    const opacity = paging ? at(paging.from) + (at(paging.to) - at(paging.from)) * t : at(now);
+    const next = opacity >= 0.999 ? '' : String(Math.round(opacity * 1000) / 1000);
+    if (span.node.style.opacity !== next) span.node.style.opacity = next;
+  }
+}
+let refreshing = 0;
+/** Re-dims every mounted viewport on the next frame (a block was added or removed). */
+function refresh_dimming() {
+  if (refreshing || typeof requestAnimationFrame === 'undefined') return;
+  refreshing = requestAnimationFrame(() => { refreshing = 0; for (const camera of live()) update_dimming(camera); });
+}
+function end_paging(camera: ScrollCamera) {
+  clearTimeout(camera.paging?.timer);
+  camera.paging = undefined;
+  camera.viewport?.removeAttribute('data-keyflow-paging');
+}
 /** Scrolls to a clamped pixel position along the viewport's axis (from the left, in a horizontal viewport). */
 export const scroll_to = (y: number, behavior: ScrollBehavior = 'smooth', camera = active_viewport()) => {
   if (!Number.isFinite(y)) return;
   update_viewport(camera);
   const target = Math.max(0, Math.min(y, max_y(camera)));
+  // A smooth page turn: must_view blocks fade with its progress (see update_dimming).
+  end_paging(camera);
+  if (behavior === 'smooth' && camera.viewport && Math.abs(target - position(camera)) >= 1) {
+    camera.paging = { from: position(camera), to: target, timer: setTimeout(() => { end_paging(camera); update_dimming(camera); }, 1500) };
+    camera.viewport.setAttribute('data-keyflow-paging', '');
+  }
   camera.viewport?.scrollTo(across(camera) ? { left: target, behavior } : { top: target, behavior });
   sync_native_scroll(camera);
 };

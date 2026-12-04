@@ -186,6 +186,9 @@ nothing to scroll vertically.
     position: relative;
     z-index: 1;
   }
+  /* must_view blocks fade in and out of their dimmed, cut-off state; during a page turn they follow the scroll instead. */
+  [data-keyflow-scroll-viewport] :global([data-keyflow-must-view]) { transition: opacity .2s; }
+  [data-keyflow-scroll-viewport]:global([data-keyflow-paging]) :global([data-keyflow-must-view]) { transition: none; }
   [data-keyflow-scroll-viewport] {
     overscroll-behavior: contain;
     flex-grow: 1;

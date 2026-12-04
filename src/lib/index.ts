@@ -47,6 +47,8 @@ export {
   page_down,
   page_up,
   page_windows,
+  must_view_dimming,
+  type MustViewOptions,
   type PageWindow,
   scroll_to,
   scroll_to_hash,

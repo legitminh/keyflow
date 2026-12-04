@@ -81,3 +81,21 @@ test('an offscreen camera pages by its own full size, not the part inside the wi
   // The viewport is 3000px tall, far below the window, and starts off screen.
   expect(pages[0].end - pages[0].start).toBe(Math.floor(3000 / 32) * 32);
 });
+
+test('vertically too, a cut-off must_view block is dimmed and a fully visible one is not', async ({ page }) => {
+  await page.goto('/mustview');
+  const short = page.locator('#short');
+  await expect(short).toBeVisible();
+  const opacity = () => short.evaluate((node) => Number(getComputedStyle(node).opacity));
+  await expect.poll(opacity).toBe(0.5);
+  await page.keyboard.press('PageDown');
+  await expect.poll(opacity).toBe(1);
+  await expect(short).toHaveAttribute('data-keyflow-must-view', '');
+});
+
+test('an offscreen viewport never dims its blocks', async ({ page }) => {
+  await page.goto('/mustview?offscreen');
+  await expect(page.locator('#short')).toBeAttached();
+  await page.waitForTimeout(300);
+  expect(await page.locator('#short').evaluate((node) => (node as HTMLElement).style.opacity)).toBe('');
+});
