@@ -224,6 +224,8 @@ keypath_visibility.set(false);
 keypath_visibility.toggle();
 ```
 
+A button's keypath never gets narrower: when it gets shorter because other buttons came and went, it is padded on the right to the widest keypath it has shown, so the button keeps its width.
+
 A keypath that would push its button past the edge of the screen (or its scroll frame) is not displayed. Its space stays empty, so going out of bounds never resizes the button; like any button partly off screen, it has no shortcut until it fits. `keypath_fit.threshold` sets how many pixels of overflow to allow first (default 0); `keypath_fit.set_threshold(8)` changes it.
 
 ## Lowercase text

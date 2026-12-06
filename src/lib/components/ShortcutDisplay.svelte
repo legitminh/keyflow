@@ -6,7 +6,8 @@
   import { hue_color } from '../stores/color-engine.svelte.js';
   let { entered, pending, complete, hue, reserved = '', activated = false, floods = false, overlay = false, children }: {
     entered: string; pending: string; complete: boolean; hue?: number;
-    /** Keypath whose space stays empty while the button has no keypath (e.g. out of bounds). */
+    /** Invisible space after the keypath: the whole keypath's space while the button has none (e.g. out of
+     *  bounds), or padding that keeps a shorter keypath as wide as the widest one shown. */
     reserved?: string;
     activated?: boolean; floods?: boolean; overlay?: boolean; children?: Snippet;
   } = $props();
@@ -61,7 +62,7 @@
     {#if pending}
       <div class="pending_route">{pending}</div>
     {/if}
-    {#if !entered && !pending && reserved && !overlay}
+    {#if reserved && !overlay}
       <div class="reserved_route" aria-hidden="true">{reserved}</div>
     {/if}
   </div>

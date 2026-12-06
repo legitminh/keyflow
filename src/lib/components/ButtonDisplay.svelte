@@ -1,6 +1,6 @@
 <!-- Displays an automatically assigned shortcut using cached token routes and indices. -->
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import {
     map_numeric_route, map_key_route, map_input_index, list_key_strokes, keypath_width, type InputToken
   } from '../stores/input.js';
@@ -25,10 +25,26 @@
   // A button that scrolls out of bounds loses its keypath. Keep the last keypath's space so the
   // button keeps its size; otherwise shrinking can bring it back into view and loop in and out.
   let last_keypath = $state('');
-  $effect.pre(() => { const keypath = labels.join(''); if (keypath) last_keypath = keypath; });
+  // A keypath's width never shrinks: a shorter keypath (other buttons came and went) is padded on
+  // the right to the widest one shown. Otherwise 2-key keypaths turning into 1-key ones shrink
+  // their buttons, more buttons fit, keypaths become 2 keys again, and the layout flickers.
+  let widest = $state(0);
+  const width = (text: string) => [...text].length;
+  $effect.pre(() => {
+    const keypath = labels.join('');
+    if (!keypath) return;
+    last_keypath = keypath;
+    const next = width(keypath);
+    if (next > untrack(() => widest)) widest = next;
+  });
+  const pad = (text: string) => '0'.repeat(Math.max(0, widest - width(text)));
   // A button that has never had a keypath (e.g. disabled since it mounted) reserves the width of
   // the frame's keypaths, so enabling it later does not widen it and reflow its row.
-  let reserved = $derived(labels.length ? '' : last_keypath || '0'.repeat($keypath_width));
+  let reserved = $derived.by(() => {
+    if (labels.length) return pad(labels.join(''));
+    const base = last_keypath || '0'.repeat($keypath_width);
+    return base + pad(base);
+  });
 </script>
 
 <ShortcutDisplay {activated} {entered} {pending} {complete} {hue} {reserved} floods={flood} {overlay} {children} />

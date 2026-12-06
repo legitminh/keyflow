@@ -112,3 +112,37 @@ test('a keypath that wraps its button past the bottom edge is not displayed', as
   // It stays partly off screen, so like any such button it has no shortcut until it fits.
   await expect(button.locator('.colored')).toHaveCount(0);
 });
+
+test('a keypath never gets narrower: a shorter one is padded to the widest shown', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 1400 });
+  await page.goto('/scrollframes');
+  const routes = page.locator('.route');
+  const first = page.locator('.route:has(.pending_route)').first();
+  await expect(first.locator('.pending_route')).not.toBeEmpty();
+  const lengths = async () => (await page.locator('.pending_route').allTextContents()).map((text) => [...text].length);
+  expect(Math.max(...await lengths())).toBeGreaterThan(1);
+  // Mark every button with its keypath width now, then reduce how many buttons are visible.
+  const before = await routes.evaluateAll((nodes) => nodes.map((node) => {
+    const width = node.getBoundingClientRect().width;
+    node.closest('.button')!.setAttribute('data-test-width', String(width));
+    node.closest('.button')!.setAttribute('data-test-length', String([...(node.querySelector('.pending_route')?.textContent ?? '')].length));
+    return width;
+  }));
+  expect(before.length).toBeGreaterThan(9);
+  await page.setViewportSize({ width: 1200, height: 700 });
+  await expect.poll(async () => Math.max(...await lengths())).toBe(1);
+  const shrunk = await page.locator('.button[data-test-width]').evaluateAll((nodes) => nodes.flatMap((node) => {
+    const route = node.querySelector<HTMLElement>(':scope > .route');
+    const pending = route?.querySelector('.pending_route')?.textContent ?? '';
+    if (!route || !pending) return [];
+    return [{ was: Number(node.getAttribute('data-test-width')), now: route.getBoundingClientRect().width,
+      shrunkBy: Number(node.getAttribute('data-test-length')) - [...pending].length,
+      padding: route.querySelector('.reserved_route')?.textContent ?? '' }];
+  }));
+  expect(shrunk.length).toBeGreaterThan(0);
+  expect(shrunk.some(({ shrunkBy }) => shrunkBy > 0)).toBe(true);
+  for (const { was, now, shrunkBy, padding } of shrunk) {
+    expect(now).toBeGreaterThanOrEqual(was - .5);
+    expect(padding.length).toBeGreaterThanOrEqual(shrunkBy);
+  }
+});
