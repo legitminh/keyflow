@@ -25,10 +25,11 @@ export function detect_keypath_visible(): boolean {
 }
 
 /**
- * Keypaths that would push their button off screen are not displayed. A keypath is hidden when
+ * Keypaths that would push their button off screen are not displayed. Their space stays, so
+ * hiding one never resizes its button or moves anything around it. A keypath is hidden when
  * showing it moves the button past the usable viewport (its scroll frame, clipping ancestors and
  * edge overlays) by more than `threshold` pixels, while the button fits within the threshold
- * without it. Its shortcut stays registered and colored, as with hidden keypaths.
+ * without it. The button then stays partly off screen and, like any such button, has no shortcut.
  *
  * Both layouts are measured in the same frame, so the choice does not depend on whether the
  * keypath is currently shown. Otherwise a keypath that pushes its button out of bounds would

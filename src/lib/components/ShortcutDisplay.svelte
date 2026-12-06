@@ -80,8 +80,10 @@
     font-feature-settings: var(--keyflow-keypath-features, "zero"); }
   .content { flex: 1 1 0; }
   .reserved_route { visibility: hidden; }
-  /* The measure attribute is set from script, so these selectors are global to survive pruning. */
-  .route.too_big:global(:not([data-keyflow-measure="with"])), .route:global([data-keyflow-measure="without"]) { display: none; }
+  /* The measure attribute is set from script, so these selectors are global to survive pruning.
+     A keypath out of bounds keeps its space: hiding it never resizes the button. */
+  .route.too_big { visibility: hidden; }
+  .route:global([data-keyflow-measure="without"]) { display: none; }
   .colored .content { background-color: var(--shortcut-tint); }
   .colored .pending_route { background-color: var(--shortcut-pending); }
   .button.colored.highlighted .content,

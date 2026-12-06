@@ -60,20 +60,24 @@ test('a keypath that would push its button off screen is not displayed, without 
   });
   await expect(route).toHaveClass(/too_big/);
   await expect(route).toBeHidden();
-  // Stable: sample for a while; the keypath must never come back, and the shortcut stays colored.
+  // Stable: sample for a while; the keypath must never come back.
   const states = await page.evaluate(async () => {
     const node = document.querySelector('[data-testid="fit-row"] .route')!;
     const seen = new Set<boolean>();
     for (let frame = 0; frame < 40; frame++) {
-      seen.add(getComputedStyle(node).display === 'none');
+      seen.add(getComputedStyle(node).visibility === 'hidden');
       await new Promise(requestAnimationFrame);
     }
     return [...seen];
   });
   expect(states).toEqual([true]);
-  await expect(button.locator('.colored')).toHaveCount(1);
-  const right = await button.evaluate((node) => node.getBoundingClientRect().right);
-  expect(right).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth));
+  // It stays partly off screen, so like any such button it has no shortcut until it fits.
+  await expect(button.locator('.colored')).toHaveCount(0);
+  // The hidden keypath keeps its space: the button is as wide as with the keypath shown.
+  const [width, keypathWidth] = await button.locator('.button').evaluate((node) =>
+    [node.getBoundingClientRect().width, node.querySelector('.route')!.getBoundingClientRect().width]);
+  expect(keypathWidth).toBeGreaterThan(0);
+  expect(width).toBeGreaterThan(keypathWidth);
   // With room again, the keypath returns.
   await page.evaluate(() => { document.querySelector<HTMLElement>('[data-testid="fit-spacer"]')!.style.width = '0px'; });
   await expect(route).not.toHaveClass(/too_big/);
@@ -101,8 +105,10 @@ test('a keypath that wraps its button past the bottom edge is not displayed', as
   });
   expect(placed).toBe(true);
   await expect(button.locator('.route')).toBeHidden();
-  const [bottom, limit] = await button.evaluate((node) => [node.getBoundingClientRect().bottom,
-    document.querySelector('.viewport')!.getBoundingClientRect().bottom]);
-  expect(bottom).toBeLessThanOrEqual(limit);
-  await expect(button.locator('.colored')).toHaveCount(1);
+  // The wrapped keypath keeps its line: the button stays two lines tall.
+  const [height, line] = await button.locator('.button').evaluate((node) =>
+    [node.getBoundingClientRect().height, node.querySelector('.route')!.getBoundingClientRect().height]);
+  expect(height).toBeGreaterThan(line * 1.5);
+  // It stays partly off screen, so like any such button it has no shortcut until it fits.
+  await expect(button.locator('.colored')).toHaveCount(0);
 });
