@@ -189,12 +189,24 @@
     });
     const reset = () => { editor?.resetModifiers(); };
     const lose = () => { editor?.checkComposition(); };
+    // Touch keyboards' Done/check button (iOS numeric pads have no Enter) only blurs the field.
+    // A blur that no pointer in the page or focus move caused, while the page keeps focus, finishes editing.
+    let lastPointerDown = -Infinity;
+    const pointerDown = () => { lastPointerDown = performance.now(); };
+    const dismissed = (event: FocusEvent) => {
+      if (event.relatedTarget || performance.now() - lastPointerDown < 600) return;
+      setTimeout(() => {
+        if (mounted && $active_input_frame === frame && document.hasFocus() && document.activeElement !== textarea) void closeEditing(false);
+      }, 0);
+    };
     textarea.addEventListener('pointerup', lose);
+    textarea.addEventListener('blur', dismissed);
+    document.addEventListener('pointerdown', pointerDown, true);
     textarea.addEventListener('scroll', syncBackdrop);
     window.addEventListener('blur', reset);
     document.addEventListener('click', outsideClick, true);
     document.addEventListener('pointerup', disabledPointerUp, true);
-    return () => { mounted = false; unregister(); textarea.removeEventListener('pointerup', lose); textarea.removeEventListener('scroll', syncBackdrop); window.removeEventListener('blur', reset); document.removeEventListener('click', outsideClick, true); document.removeEventListener('pointerup', disabledPointerUp, true); editor?.destroy(); };
+    return () => { mounted = false; unregister(); textarea.removeEventListener('pointerup', lose); textarea.removeEventListener('blur', dismissed); document.removeEventListener('pointerdown', pointerDown, true); textarea.removeEventListener('scroll', syncBackdrop); window.removeEventListener('blur', reset); document.removeEventListener('click', outsideClick, true); document.removeEventListener('pointerup', disabledPointerUp, true); editor?.destroy(); };
   });
   onDestroy(() => frame.dispose());
 </script>

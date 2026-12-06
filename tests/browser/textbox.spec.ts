@@ -244,6 +244,15 @@ test('physical Tab keeps normal focus navigation without ending the editing fram
 });
 
 
+test('a touch keyboard Done button (blur without a page tap) finishes editing', async ({ page }) => {
+  await enter(page);
+  await field(page).fill('done text');
+  await page.waitForTimeout(700); // past the window that ties a blur to a page tap
+  await field(page).evaluate((element: HTMLElement) => element.blur());
+  await expect(page.getByLabel('Frame stack')).toHaveText('root');
+  await expect(page.getByRole('button', { name: 'Keyboard text editor', exact: true })).toContainText('done text');
+});
+
 test('disabled parent controls dismiss without firing their action', async ({ page }) => {
   await enter(page);
   await page.getByLabel('Exit on outside click').check();
