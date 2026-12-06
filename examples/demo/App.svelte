@@ -16,6 +16,7 @@
   import '../../src/lib/styles.css';
 
   let count = $state(0);
+  let fit = $state(0);
   const fixture = new URLSearchParams(window.location.search);
   const scrollKeys = fixture.has('no-scroll-keys') ? false
     : fixture.has('custom-scroll-keys') ? { down: 'pagedown', up: 'pageup' } : {};
@@ -33,6 +34,11 @@
     <LineText>Use the key labels, click a control, or swipe to move by a page.</LineText>
     <LineText><ButtonPositional on_close={() => count++}>count: {count}</ButtonPositional></LineText
     >
+    {#if fixture.has('keypath-fit')}
+      <LineText><div data-testid="fit-row" style="display: flex; white-space: nowrap"
+        ><span data-testid="fit-spacer" style="flex: none; width: 0"></span
+        ><ButtonPositional on_close={() => fit++}>fit: {fit}</ButtonPositional></div></LineText>
+    {/if}
     <LineText><ThemeToggle /></LineText>
     <LineText><KeypathToggle /></LineText>
     <LineText

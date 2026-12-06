@@ -2,6 +2,7 @@
 
 ## Changes
 
+- Keypaths that would push their button off screen are not displayed (`keypath_fit`, threshold in pixels, default 0). The button keeps its shortcut and color. Both layouts are measured in one frame, which ends the flicker loop where a keypath pushed its button out of bounds, lost its shortcut, let the button back in and returned.
 - Fonts: Noto Sans Mono (variable weight, Latin/Vietnamese/Cyrillic/Greek, SIL OFL 1.1 in `fonts/OFL.txt`) ships with Keyflow and is the default for text and keypaths. Choose each separately with `options.fonts.text` / `options.fonts.keypath`, `set_text_font`, `set_keypath_font` or `set_font`, by family name, CSS stack or font file; `load_font` / `unload_font` register and remove client fonts (e.g. uploads), `fonts` holds the reactive state, `list_system_font_families` lists installed fonts where the browser allows. CSS: `--keyflow-text-font`, `--keyflow-keypath-font`. The default font keeps all its OpenType features and has `zero` (slashed zero) on, via `--keyflow-text-features` / `--keyflow-keypath-features`. See [fonts](fonts.md) and `/fonts`.
 - `pnpm release` uses only GitHub's REST API, so it also works where the GitHub CLI's GraphQL commands are unavailable.
 - **Breaking:** `styles.css` no longer refers to Geist Mono. `--font-mono` is now an alias of the text font; set fonts through the API or `--keyflow-text-font` instead of overriding `--font-mono`. Keypaths and virtual keyboards default to Noto Sans Mono instead of the browser's `monospace`, and controls inside `Keyflow` inherit the text font.

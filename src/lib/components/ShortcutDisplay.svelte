@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { flood } from '../actions/flood.js';
-  import { keypath_visibility } from '../stores/keypath.svelte.js';
+  import { keypath_visibility, keypath_fit } from '../stores/keypath.svelte.js';
+  import { observe_viewports, usable_viewport, type ViewportBounds } from '../viewport.js';
   import { hue_color } from '../stores/color-engine.svelte.js';
   let { entered, pending, complete, hue, reserved = '', activated = false, floods = false, overlay = false, children }: {
     entered: string; pending: string; complete: boolean; hue?: number;
@@ -13,15 +14,47 @@
   let visible = $derived(keypath_visibility.visible);
   let tint = (alpha: number) => hue === undefined ? undefined : hue_color(hue, 'shortcut', alpha);
   let flood_color = $derived(hue_color(hue ?? 0, 'shortcut', .75));
+
+  // A keypath that would push the button off screen is not displayed (see keypath_fit).
+  let node = $state<HTMLElement>();
+  let too_big = $state(false);
+  // How far a rectangle crosses the bounds on any side. A keypath can widen its button past an
+  // edge, or wrap onto its own line and make it taller than the room left below it.
+  const overflow = (r: DOMRect, b: ViewportBounds) => Math.max(0, b.left - r.left, r.right - b.right, b.top - r.top, r.bottom - b.bottom);
+  function measure() {
+    const route = node?.querySelector<HTMLElement>(':scope > .route');
+    if (!node || !route || overlay || !node.getClientRects().length) { too_big = false; return; }
+    // Measure with and without the keypath in one frame. The data attribute is outside the
+    // viewport observer's attribute filter, so measuring does not schedule another measurement.
+    route.setAttribute('data-keyflow-measure', 'without');
+    const without = node.getBoundingClientRect();
+    route.setAttribute('data-keyflow-measure', 'with');
+    const shown = node.getBoundingClientRect();
+    route.removeAttribute('data-keyflow-measure');
+    const bounds = usable_viewport(node), threshold = keypath_fit.threshold;
+    too_big = overflow(shown, bounds) > threshold + .5 && overflow(without, bounds) <= threshold + .5;
+  }
+  $effect(() => {
+    if (!node || !visible || overlay) { too_big = false; return; }
+    keypath_fit.threshold; entered; pending; reserved;
+    measure();
+    const stop = observe_viewports(() => measure());
+    // Measuring changes layout, so a resize schedules it for the next frame instead of the
+    // observer callback (which would report a ResizeObserver loop).
+    let frame = 0;
+    const resize = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(measure); });
+    resize.observe(node);
+    return () => { stop(); resize.disconnect(); cancelAnimationFrame(frame); };
+  });
 </script>
 
-<div class="button" class:overlay class:colored={hue !== undefined} class:highlighted={complete || activated} style:--shortcut-hue={hue}
+<div class="button" bind:this={node} class:overlay class:colored={hue !== undefined} class:highlighted={complete || activated} style:--shortcut-hue={hue}
   style:--shortcut-tint={tint(.125)} style:--shortcut-pending={tint(.25)}
   style:--shortcut-tint-active={tint(.35)} style:--shortcut-pending-active={tint(.75)}
-  use:flood={{ enabled: !visible && floods && hue !== undefined, active: complete, color: flood_color }}>
+  use:flood={{ enabled: (!visible || too_big) && floods && hue !== undefined, active: complete, color: flood_color }}>
   {#if visible}
-  <div class="route" aria-hidden={overlay ? true : undefined}
-    use:flood={{ enabled: floods && hue !== undefined, active: complete, color: flood_color }}>
+  <div class="route" class:too_big aria-hidden={overlay ? true : undefined}
+    use:flood={{ enabled: !too_big && floods && hue !== undefined, active: complete, color: flood_color }}>
     {#if entered}
       <div class="enter_route" style:background-color={tint(.75)}>{entered}</div>
     {/if}
@@ -47,6 +80,8 @@
     font-feature-settings: var(--keyflow-keypath-features, "zero"); }
   .content { flex: 1 1 0; }
   .reserved_route { visibility: hidden; }
+  /* The measure attribute is set from script, so these selectors are global to survive pruning. */
+  .route.too_big:global(:not([data-keyflow-measure="with"])), .route:global([data-keyflow-measure="without"]) { display: none; }
   .colored .content { background-color: var(--shortcut-tint); }
   .colored .pending_route { background-color: var(--shortcut-pending); }
   .button.colored.highlighted .content,

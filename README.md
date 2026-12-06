@@ -224,6 +224,8 @@ keypath_visibility.set(false);
 keypath_visibility.toggle();
 ```
 
+A keypath that would push its button past the edge of the screen (or its scroll frame) is not displayed, so the button keeps fitting and keeps its shortcut and color. `keypath_fit.threshold` sets how many pixels of overflow to allow first (default 0); `keypath_fit.set_threshold(8)` changes it.
+
 ## Lowercase text
 
 Keyflow apps write every piece of interface text in lowercase: labels, buttons, headings, menu items, help and messages. Keyflow's own defaults (`back`, `menu`, `text input`, `click to edit`, theme names) follow this. Keep proper capitalization only where text is data or must match exactly, such as file names, command-line flags and environment variables, and never change the case of what users type.

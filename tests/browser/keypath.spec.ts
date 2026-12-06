@@ -41,3 +41,68 @@ test('auto keypath visibility follows the device pointer until the user chooses'
   await expect(touch.getByRole('button', { name: /keypaths shown$/ })).toBeVisible();
   await context.close();
 });
+
+test('a keypath that would push its button off screen is not displayed, without flicker', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.goto('/flow?keypath-fit');
+  const button = page.getByRole('button', { name: /fit: 0/ });
+  const route = button.locator('.route');
+  await expect(button.locator('.pending_route')).not.toBeEmpty();
+  // Keep the keypath on the button's line, so it widens the button instead of wrapping.
+  await page.addStyleTag({ content: '[data-testid="fit-row"] .button { flex-wrap: nowrap; }' });
+  // Place the button so it fits without its keypath but not with it.
+  await page.evaluate(() => {
+    const row = document.querySelector<HTMLElement>('[data-testid="fit-row"]')!;
+    const spacer = document.querySelector<HTMLElement>('[data-testid="fit-spacer"]')!;
+    const display = row.querySelector<HTMLElement>('.button')!, keypath = display.querySelector<HTMLElement>('.route')!;
+    const without = display.getBoundingClientRect().width - keypath.getBoundingClientRect().width;
+    spacer.style.width = `${document.documentElement.clientWidth - row.getBoundingClientRect().left - without - 4}px`;
+  });
+  await expect(route).toHaveClass(/too_big/);
+  await expect(route).toBeHidden();
+  // Stable: sample for a while; the keypath must never come back, and the shortcut stays colored.
+  const states = await page.evaluate(async () => {
+    const node = document.querySelector('[data-testid="fit-row"] .route')!;
+    const seen = new Set<boolean>();
+    for (let frame = 0; frame < 40; frame++) {
+      seen.add(getComputedStyle(node).display === 'none');
+      await new Promise(requestAnimationFrame);
+    }
+    return [...seen];
+  });
+  expect(states).toEqual([true]);
+  await expect(button.locator('.colored')).toHaveCount(1);
+  const right = await button.evaluate((node) => node.getBoundingClientRect().right);
+  expect(right).toBeLessThanOrEqual(await page.evaluate(() => document.documentElement.clientWidth));
+  // With room again, the keypath returns.
+  await page.evaluate(() => { document.querySelector<HTMLElement>('[data-testid="fit-spacer"]')!.style.width = '0px'; });
+  await expect(route).not.toHaveClass(/too_big/);
+  await expect(button.locator('.pending_route')).toBeVisible();
+});
+
+test('a keypath that wraps its button past the bottom edge is not displayed', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.goto('/flow?keypath-fit');
+  const button = page.getByRole('button', { name: /fit: 0/ });
+  await expect(button.locator('.pending_route')).not.toBeEmpty();
+  // Squeeze the button so its keypath wraps onto its own line, then place its single-line
+  // height exactly above the bottom edge: with the keypath it would cross it.
+  const placed = await page.evaluate(async () => {
+    const row = document.querySelector<HTMLElement>('[data-testid="fit-row"]')!;
+    const spacer = document.querySelector<HTMLElement>('[data-testid="fit-spacer"]')!;
+    const display = row.querySelector<HTMLElement>('.button')!, keypath = display.querySelector<HTMLElement>('.route')!;
+    const without = display.getBoundingClientRect().width - keypath.getBoundingClientRect().width;
+    spacer.style.width = `${row.getBoundingClientRect().width - without - 2}px`;
+    await new Promise(requestAnimationFrame);
+    const line = keypath.getBoundingClientRect().height, rect = display.getBoundingClientRect();
+    const viewport = document.querySelector<HTMLElement>('.viewport')!;
+    row.style.marginTop = `${viewport.getBoundingClientRect().bottom - 2 - line - rect.top}px`;
+    return rect.height > line * 1.5;
+  });
+  expect(placed).toBe(true);
+  await expect(button.locator('.route')).toBeHidden();
+  const [bottom, limit] = await button.evaluate((node) => [node.getBoundingClientRect().bottom,
+    document.querySelector('.viewport')!.getBoundingClientRect().bottom]);
+  expect(bottom).toBeLessThanOrEqual(limit);
+  await expect(button.locator('.colored')).toHaveCount(1);
+});
