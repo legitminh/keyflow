@@ -56,8 +56,11 @@ function apply_theme() {
     for (const [key, color] of Object.entries(theme.name_to_color)) {
       document.documentElement.style.setProperty(key, color);
     }
-    document.documentElement.style.colorScheme = theme.colorScheme
-      ?? (state_theme.theme_id === 'system' ? (system_dark ? 'dark' : 'light') : '');
+    const scheme = theme.colorScheme
+      ?? (state_theme.theme_id === 'system' ? (system_dark ? 'dark' : 'light') : undefined);
+    document.documentElement.style.colorScheme = scheme ?? '';
+    // Components pick per-scheme strengths (e.g. shortcut tints) from this attribute.
+    document.documentElement.setAttribute('data-keyflow-scheme', scheme ?? 'light');
   }
 }
 

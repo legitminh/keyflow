@@ -161,7 +161,18 @@ Exporters that only read sRGB (PDF, some SVG and image libraries) can convert an
 | `css_color_to_rgb(color)` | Resolve a CSS color to sRGB in the browser |
 | `engine_hue_color(engine, …)`, `engine_key_color(engine, hue)` | The same formatting for an explicit engine, without reactive state |
 
-Components that consume the colors read these CSS custom properties on `.button`: `--shortcut-hue`, `--shortcut-tint` (12.5% alpha), `--shortcut-pending` (25%), `--shortcut-tint-active` (35%) and `--shortcut-pending-active` (75%). Virtual keys set `--key-color`.
+Components that consume the colors read these CSS custom properties on `.button`: `--shortcut-hue`, `--shortcut-color` (the hue's shortcut color) and four opaque tints, each the shortcut color mixed in sRGB with the theme's `--background`: `--shortcut-tint`, `--shortcut-pending`, `--shortcut-tint-active` and `--shortcut-pending-active`. Virtual keys set `--key-color`.
+
+Tint strengths depend on the color scheme, which Keyflow writes to `<html data-keyflow-scheme="light|dark">` from the theme's `colorScheme` (or the system appearance for `'system'`). Dark backgrounds get more of the hue, because dim colors look grey:
+
+| Tint | Light | Dark | Override |
+|---|---|---|---|
+| `--shortcut-tint` (resting button) | 12.5% | 25% | `--keyflow-shortcut-tint-strength` |
+| `--shortcut-pending` (keypath keys still to type) | 25% | 40% | `--keyflow-shortcut-pending-strength` |
+| `--shortcut-tint-active` (highlighted button) | 35% | 55% | `--keyflow-shortcut-tint-active-strength` |
+| `--shortcut-pending-active` (highlighted keypath, typed keys) | 75% | 85% | `--keyflow-shortcut-pending-active-strength` |
+
+An override applies to both schemes; scope it with `html[data-keyflow-scheme="dark"] { … }` to change one. Tints are opaque, so a button over a panel of another color shows the page background's mix, not the panel's.
 
 ## Color distributor API
 

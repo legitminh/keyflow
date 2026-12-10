@@ -248,9 +248,9 @@ test('buttons and virtual keys share stable hues; out-of-range controls have no 
   // Implementers can switch the color engine at runtime.
   const escape = page.getByRole('button', { name: /Escape color$/ });
   const hue = await escape.locator('.button').evaluate((node) => (node as HTMLElement).style.getPropertyValue('--shortcut-hue'));
-  await expect(escape.locator('.button')).toHaveAttribute('style', new RegExp(`--shortcut-tint: oklch\\(0\\.7 0\\.2 ${hue} / 0\\.125\\)`));
+  await expect(escape.locator('.button')).toHaveAttribute('style', new RegExp(`--shortcut-color: oklch\\(0\\.7 0\\.2 ${hue}\\)`));
   await page.getByLabel('Use HSL colors').check();
-  await expect(escape.locator('.button')).toHaveAttribute('style', new RegExp(`--shortcut-tint: hsl\\(${hue} 100% 50% / 0\\.125\\)`));
+  await expect(escape.locator('.button')).toHaveAttribute('style', new RegExp(`--shortcut-color: hsl\\(${hue} 100% 50%\\)`));
   await expect(page.getByRole('button', { name: 'escape', exact: true })).toHaveAttribute('style', /color-mix\(in srgb, hsl\(/);
   await page.getByLabel('Use HSL colors').uncheck();
   for (const name of ['Outside color space', 'Color sample 256', 'Color sample 257']) {

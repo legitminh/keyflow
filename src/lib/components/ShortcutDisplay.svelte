@@ -1,3 +1,19 @@
+<script lang="ts" module>
+  import { css_color_to_rgb } from '../color-engine.js';
+  // Tints mix in sRGB, where color-mix keeps out-of-gamut channels; clipping the hue first matches
+  // the former alpha tints, which the browser clipped when painting.
+  const clipped = new Map<string, string>();
+  function srgb(color: string) {
+    let rgb = clipped.get(color);
+    if (rgb === undefined) {
+      rgb = css_color_to_rgb(color);
+      if (rgb === undefined) return color;
+      clipped.set(color, rgb);
+    }
+    return rgb;
+  }
+</script>
+
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { flood } from '../actions/flood.js';
@@ -13,7 +29,9 @@
   } = $props();
   // Hidden keypaths remove only the labels; shortcut colors and highlights remain as indicators.
   let visible = $derived(keypath_visibility.visible);
-  let tint = (alpha: number) => hue === undefined ? undefined : hue_color(hue, 'shortcut', alpha);
+  // Tints are opaque: the hue's color mixed with the theme background (see the style block).
+  let shortcut_color = $derived(hue === undefined ? undefined : hue_color(hue, 'shortcut'));
+  let mix_color = $derived(shortcut_color === undefined ? undefined : srgb(shortcut_color));
   let flood_color = $derived(hue_color(hue ?? 0, 'shortcut', .75));
 
   // A keypath that would push the button off screen is not displayed (see keypath_fit).
@@ -50,14 +68,13 @@
 </script>
 
 <div class="button" bind:this={node} class:overlay class:colored={hue !== undefined} class:highlighted={complete || activated} style:--shortcut-hue={hue}
-  style:--shortcut-tint={tint(.125)} style:--shortcut-pending={tint(.25)}
-  style:--shortcut-tint-active={tint(.35)} style:--shortcut-pending-active={tint(.75)}
+  style:--shortcut-color={shortcut_color} style:--shortcut-mix-color={mix_color}
   use:flood={{ enabled: (!visible || too_big) && floods && hue !== undefined, active: complete, color: flood_color }}>
   {#if visible}
   <div class="route" class:too_big aria-hidden={overlay ? true : undefined}
     use:flood={{ enabled: !too_big && floods && hue !== undefined, active: complete, color: flood_color }}>
     {#if entered}
-      <div class="enter_route" style:background-color={tint(.75)}>{entered}</div>
+      <div class="enter_route">{entered}</div>
     {/if}
     {#if pending}
       <div class="pending_route">{pending}</div>
@@ -85,6 +102,28 @@
      A keypath out of bounds keeps its space: hiding it never resizes the button. */
   .route.too_big { visibility: hidden; }
   .route:global([data-keyflow-measure="without"]) { display: none; }
+  /* Opaque tints: how much of the hue is mixed into the theme background, per color scheme.
+     Light mode matches the former alpha tints over white. Dark backgrounds need more of the hue,
+     since dim colors look grey. Override with --keyflow-shortcut-*-strength. */
+  .button {
+    --tint-strength: var(--keyflow-shortcut-tint-strength, 12.5%);
+    --pending-strength: var(--keyflow-shortcut-pending-strength, 25%);
+    --tint-active-strength: var(--keyflow-shortcut-tint-active-strength, 35%);
+    --pending-active-strength: var(--keyflow-shortcut-pending-active-strength, 75%);
+  }
+  :global(html[data-keyflow-scheme="dark"]) .button {
+    --tint-strength: var(--keyflow-shortcut-tint-strength, 25%);
+    --pending-strength: var(--keyflow-shortcut-pending-strength, 40%);
+    --tint-active-strength: var(--keyflow-shortcut-tint-active-strength, 55%);
+    --pending-active-strength: var(--keyflow-shortcut-pending-active-strength, 85%);
+  }
+  .button.colored {
+    --shortcut-tint: color-mix(in srgb, var(--shortcut-mix-color) var(--tint-strength), var(--background, #fff));
+    --shortcut-pending: color-mix(in srgb, var(--shortcut-mix-color) var(--pending-strength), var(--background, #fff));
+    --shortcut-tint-active: color-mix(in srgb, var(--shortcut-mix-color) var(--tint-active-strength), var(--background, #fff));
+    --shortcut-pending-active: color-mix(in srgb, var(--shortcut-mix-color) var(--pending-active-strength), var(--background, #fff));
+  }
+  .colored .enter_route { background-color: var(--shortcut-pending-active); }
   .colored .content { background-color: var(--shortcut-tint); }
   .colored .pending_route { background-color: var(--shortcut-pending); }
   .button.colored.highlighted .content,

@@ -84,3 +84,25 @@ test('preferences survive closing the window, and earlier session values migrate
   await next.goto('/flow');
   await expect(themeButton(next, 'light')).toBeVisible();
 });
+
+test('shortcut tints are opaque and stronger in dark color schemes', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/flow');
+  const button = themeButton(page, '(dark|light|system)').locator('.button');
+  const tint = () => button.evaluate((node) => ({
+    scheme: document.documentElement.getAttribute('data-keyflow-scheme'),
+    strength: getComputedStyle(node).getPropertyValue('--tint-strength').trim(),
+    background: getComputedStyle(node.querySelector('.content')!).backgroundColor
+  }));
+  const light = await tint();
+  expect(light).toMatchObject({ scheme: 'light', strength: '12.5%' });
+  expect(light.background).toMatch(/^(rgb|color)\((?!.*\/)/);
+  await themeButton(page, 'dark').click();
+  await expect.poll(async () => (await tint()).scheme).toBe('dark');
+  const dark = await tint();
+  expect(dark.strength).toBe('25%');
+  expect(dark.background).toMatch(/^(rgb|color)\((?!.*\/)/);
+  // Implementers can override a strength for every scheme.
+  await page.evaluate(() => document.documentElement.style.setProperty('--keyflow-shortcut-tint-strength', '40%'));
+  expect((await tint()).strength).toBe('40%');
+});

@@ -2,6 +2,7 @@
 
 ## Changes
 
+- Shortcut tints are opaque: the hue's color mixed with the theme's `--background`, with stronger mixes in dark color schemes, so buttons stand out as much in dark mode as in light mode. Light mode looks the same as before. Strengths can be overridden with `--keyflow-shortcut-*-strength`; `.button` also exposes `--shortcut-color`. Keyflow sets `data-keyflow-scheme` on `<html>` to the resolved `light` or `dark` scheme.
 - A button's keypath never gets narrower. When other buttons come and go and its keypath gets shorter (2 keys → 1), the shorter keypath is padded on the right to the widest one shown, so the button keeps its width. This ends the flicker where shrinking buttons let more buttons in, which made keypaths 2 keys again.
 - A keypath hidden because it would push its button off screen now leaves its space empty instead of being removed, so the button keeps its size. Going out of bounds never resizes a button, which ends the flicker where the shrunken button fit again and its keypath returned. Such a button stays partly off screen and, like any button out of bounds, has no shortcut or color until it fits.
 - Keypaths that would push their button off screen are not displayed (`keypath_fit`, threshold in pixels, default 0). The button keeps its shortcut and color. Both layouts are measured in one frame, which ends the flicker loop where a keypath pushed its button out of bounds, lost its shortcut, let the button back in and returned.
