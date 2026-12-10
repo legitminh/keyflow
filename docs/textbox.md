@@ -160,6 +160,7 @@ Best practice: keep the method's state (the current syllable, word or mode) in t
 | `enterTrigger` | Reactive Shortcut; `undefined` (default) assigns an automatic binding; `null` disables entry binding. |
 | `exitTrigger` | Reactive Shortcut that ends editing; default `'escape'`. |
 | `exitOnClickOutside` | Exit on an outside click/tap; default `false`. |
+| `autoSelectAllContent` | Select all text on entry so typing replaces it; default `false` (caret at the end). Also on `LineTextBox` and `NumberBox`. |
 | `exitOnShiftEnter` | Exit on physical or virtual Shift+Enter; default `true`. Set `false` for native newline behavior in multiline textboxes. |
 | `singleLine` | One line with Enter to exit; default `false`. Also available as `LineTextBox`. |
 | `showEntry` | Show the built-in preview/entry button; default `true`. Set `false` for custom openers. |
@@ -206,4 +207,4 @@ The flick-alpha Escape key replaces the former semicolon slot: tap Escape exits,
 <NumberBox bind:value={width} min={1} max={16384} step={1} label="Width" />
 ```
 
-`LineTextBox` accepts TextBox props except `singleLine`, `rows` and `wrap`, and exposes the same `TextBoxController` (`enter()`, `exit()`, `edit()`). Both line and numeric fields keep TextBox's entry and exit triggers, automatic shortcuts and exit options. Enter always exits single-line and numeric fields, including when `exitOnShiftEnter={false}`. Set `--textbox-width` (or NumberBox's `width`) to size the editing field.
+`LineTextBox` accepts TextBox props except `singleLine`, `rows` and `wrap`, and exposes the same `TextBoxController` (`enter()`, `exit()`, `edit()`). Both line and numeric fields keep TextBox's entry and exit triggers, automatic shortcuts and exit options. Enter always exits single-line and numeric fields, including when `exitOnShiftEnter={false}`. Set `--textbox-width` (or NumberBox's `width`) to size the editing field. Pass `autoSelectAllContent` to select the current text or number on entry, so a new value can be typed without deleting the old one first.

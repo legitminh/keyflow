@@ -253,6 +253,42 @@ test('LineTextBox commits on Enter; NumberBox clamps, snaps, nudges and reverts 
   await expect(values).toHaveText('Sketch|13');
 });
 
+test('autoSelectAllContent selects the whole text on entry in every textbox kind; the default keeps the caret at the end', async ({ page }) => {
+  await page.goto('/controls');
+  const values = page.getByLabel('Field values');
+  const selection = (name: string) => page.getByRole('textbox', { name, exact: true })
+    .evaluate((t: HTMLTextAreaElement) => [t.value, t.selectionStart, t.selectionEnd]);
+
+  await page.getByRole('button', { name: 'Layer title', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Layer title', exact: true })).toBeFocused();
+  const plain = await selection('Layer title');
+  expect(plain[1]).toBe(plain[2]);
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Select-all title', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Select-all title', exact: true })).toBeFocused();
+  const title = await selection('Select-all title');
+  expect(title).toEqual([title[0], 0, String(title[0]).length]);
+  await page.keyboard.type('Fresh');
+  await page.keyboard.press('Enter');
+  await expect(values).toHaveText(/^Fresh\|/);
+
+  // NumberBox swaps its formatted text for the bare number on entry; the bare number is selected.
+  await page.getByRole('button', { name: 'Select-all quantity', exact: true }).click();
+  await expect.poll(() => selection('Select-all quantity')).toEqual(['25.0', 0, 4]);
+  await page.keyboard.type('40');
+  await page.keyboard.press('Enter');
+  await expect(values).toHaveText('Fresh|40');
+
+  await page.getByRole('button', { name: 'Select-all notes', exact: true }).click();
+  await page.keyboard.type('first');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Select-all notes', exact: true }).click();
+  await expect.poll(() => selection('Select-all notes')).toEqual(['first', 0, 5]);
+  await page.keyboard.type('second');
+  await expect(page.getByRole('textbox', { name: 'Select-all notes', exact: true })).toHaveValue('second');
+});
+
 test('a client input method composes underlined marked text and commits it', async ({ page }) => {
   await page.goto('/controls');
   await page.getByRole('button', { name: 'Input method editor', exact: true }).click();

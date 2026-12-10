@@ -15,7 +15,7 @@
 
   let { value = $bindable(''), enterTrigger, exitTrigger = 'escape', priority = 0, showEntry = true,
     label = 'text input', placeholder = 'click to edit', rows = 4, disabled = false,
-    wrap = 'soft', singleLine = false, exitOnClickOutside = false, exitOnShiftEnter = true,
+    wrap = 'soft', singleLine = false, exitOnClickOutside = false, exitOnShiftEnter = true, autoSelectAllContent = false,
     inputMethod, class: className = '', onenter, onexit, oninput, ...attributes }: {
     value?: string; enterTrigger?: Shortcut | null; exitTrigger?: Shortcut; priority?: number;
     /** Hide the built-in entry button when supplying your own opener. */
@@ -28,6 +28,8 @@
     exitOnClickOutside?: boolean;
     /** Finish editing with physical or virtual Shift+Enter. Default true. */
     exitOnShiftEnter?: boolean;
+    /** Select all text on entry, so typing replaces it. Default false (caret at the end). */
+    autoSelectAllContent?: boolean;
     /** Client input method (IME/phonetic keyboard) that receives physical and virtual keys first. */
     inputMethod?: TextInputMethod;
     onenter?: (frame: InputFrameController) => void; onexit?: (value: string) => void;
@@ -68,6 +70,11 @@
     if (mounted && $active_input_frame === frame) {
       focusEditor();
       onenter?.(frame);
+      if (autoSelectAllContent) {
+        // After onenter, whose value changes (NumberBox's bare draft) reach the textarea on this tick.
+        await tick();
+        if (mounted && $active_input_frame === frame) textarea.setSelectionRange(0, textarea.value.length);
+      }
     }
   }
   /** Exit the topmost editing frame, preserving the value and restoring opener focus. */

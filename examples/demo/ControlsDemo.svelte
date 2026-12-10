@@ -107,6 +107,11 @@
         <NumberBox bind:value={amount} min={0} max={100} step={0.5} label="Quantity" {exitOnClickOutside} {exitOnShiftEnter} />
         <span aria-label="Field values">{title}|{amount}</span>
       </div>
+      <div class="controls" role="group" aria-label="Select-all fields">
+        <TextBox bind:value={composed} label="Select-all notes" autoSelectAllContent />
+        <LineTextBox bind:value={title} label="Select-all title" autoSelectAllContent />
+        <NumberBox bind:value={amount} min={0} max={100} step={0.5} label="Select-all quantity" format={(v) => `${v} units`} autoSelectAllContent />
+      </div>
       <div data-keyflow-textbox-keep-open>
         <button type="button" onclick={() => linebox?.enter()}>Open title via API</button>
         <button type="button" onclick={() => linebox?.edit((text) => text.insert('new\nline'))}>Insert title suggestion</button>

@@ -10,7 +10,7 @@
   import { normalize_slider_value } from '../slider.js';
 
   let { value = $bindable(0), min = -Infinity, max = Infinity, step = 1, digits, label = 'number', enterTrigger, exitTrigger = 'escape',
-    priority = 0, showEntry = true, disabled = false, exitOnClickOutside = false, exitOnShiftEnter = true,
+    priority = 0, showEntry = true, disabled = false, exitOnClickOutside = false, exitOnShiftEnter = true, autoSelectAllContent = false,
     width = '8ch', format, onchange, class: className = '' }: {
     value?: number; min?: number; max?: number; step?: number;
     /** Fraction digits shown; defaults to those of `step`. */
@@ -20,6 +20,8 @@
     exitOnClickOutside?: boolean;
     /** Finish with Shift+Enter. Default true; Enter always finishes a numeric field. */
     exitOnShiftEnter?: boolean;
+    /** Select the number on entry, so typing replaces it. Default false. */
+    autoSelectAllContent?: boolean;
     /** CSS width of the editing field. */
     width?: string;
     /** Custom display text, e.g. `(v) => v + ' px'`. Editing always shows the bare number. */
@@ -61,7 +63,7 @@
     draft = show(next);
   }}>
   <TextBox bind:this={box} bind:value={draft} singleLine {label} {enterTrigger} {exitTrigger} {priority} {showEntry} {disabled}
-    {exitOnClickOutside} {exitOnShiftEnter}
+    {exitOnClickOutside} {exitOnShiftEnter} {autoSelectAllContent}
     inputmode="decimal" spellcheck={false}
     onenter={() => { editing = true; draft = show(value); }}
     onexit={(text) => commit(text)} />
