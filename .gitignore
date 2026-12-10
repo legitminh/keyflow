@@ -6,3 +6,4 @@ test-results/
 playwright-report/
 
 .svelte-kit/
+.claude/settings.local.json
