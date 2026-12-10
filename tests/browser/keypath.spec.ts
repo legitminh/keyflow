@@ -133,16 +133,21 @@ test('a keypath never gets narrower: a shorter one is padded to the widest shown
   await expect.poll(async () => Math.max(...await lengths())).toBe(1);
   const shrunk = await page.locator('.button[data-test-width]').evaluateAll((nodes) => nodes.flatMap((node) => {
     const route = node.querySelector<HTMLElement>(':scope > .route');
-    const pending = route?.querySelector('.pending_route')?.textContent ?? '';
+    const pendingNode = route?.querySelector<HTMLElement>('.pending_route');
+    const reservedNode = route?.querySelector<HTMLElement>('.reserved_route');
+    const pending = pendingNode?.textContent ?? '';
     if (!route || !pending) return [];
     return [{ was: Number(node.getAttribute('data-test-width')), now: route.getBoundingClientRect().width,
       shrunkBy: Number(node.getAttribute('data-test-length')) - [...pending].length,
-      padding: route.querySelector('.reserved_route')?.textContent ?? '' }];
+      padding: reservedNode?.textContent ?? '',
+      paddingColor: reservedNode && getComputedStyle(reservedNode).backgroundColor,
+      pendingColor: pendingNode && getComputedStyle(pendingNode).backgroundColor }];
   }));
   expect(shrunk.length).toBeGreaterThan(0);
   expect(shrunk.some(({ shrunkBy }) => shrunkBy > 0)).toBe(true);
-  for (const { was, now, shrunkBy, padding } of shrunk) {
+  for (const { was, now, shrunkBy, padding, paddingColor, pendingColor } of shrunk) {
     expect(now).toBeGreaterThanOrEqual(was - .5);
     expect(padding.length).toBeGreaterThanOrEqual(shrunkBy);
+    if (shrunkBy > 0) expect(paddingColor).toBe(pendingColor);
   }
 });

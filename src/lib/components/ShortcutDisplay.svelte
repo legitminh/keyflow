@@ -80,7 +80,7 @@
       <div class="pending_route">{pending}</div>
     {/if}
     {#if reserved && !overlay}
-      <div class="reserved_route" aria-hidden="true">{reserved}</div>
+      <div class="reserved_route" class:padding={!!(entered || pending)} aria-hidden="true">{reserved}</div>
     {/if}
   </div>
   {/if}
@@ -98,6 +98,8 @@
     font-feature-settings: var(--keyflow-keypath-features, "zero"); }
   .content { flex: 1 1 0; }
   .reserved_route { visibility: hidden; }
+  /* Visible keypaths hide only padding glyphs, letting their background fill the allotted width. */
+  .reserved_route.padding { visibility: visible; color: transparent; user-select: none; }
   /* The measure attribute is set from script, so these selectors are global to survive pruning.
      A keypath out of bounds keeps its space: hiding it never resizes the button. */
   .route.too_big { visibility: hidden; }
@@ -125,11 +127,14 @@
   }
   .colored .enter_route { background-color: var(--shortcut-pending-active); }
   .colored .content { background-color: var(--shortcut-tint); }
-  .colored .pending_route { background-color: var(--shortcut-pending); }
+  .colored .pending_route,
+  .colored .reserved_route.padding { background-color: var(--shortcut-pending); }
   .button.colored.highlighted .content,
   :global(button:not(:disabled):active) .button.colored .content { background-color: var(--shortcut-tint-active); }
-  .button.colored.highlighted .pending_route,
-  :global(button:not(:disabled):active) .button.colored .pending_route { background-color: var(--shortcut-pending-active); }
+  .button.colored.highlighted :is(.pending_route, .reserved_route.padding),
+  :global(button:not(:disabled):active) .button.colored :is(.pending_route, .reserved_route.padding) {
+    background-color: var(--shortcut-pending-active);
+  }
   .button.overlay { position: relative; }
   .overlay .route {
     position: absolute; inset-block-start: 0; inset-inline-end: 0; z-index: 1;
