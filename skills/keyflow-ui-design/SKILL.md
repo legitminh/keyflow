@@ -1,0 +1,248 @@
+---
+name: keyflow-ui-design
+description: UI design guidelines for keyboard-first websites built with Keyflow (@legitminh/keyflow, Svelte 5). Use when designing, building, reviewing or testing any Keyflow page or app: keypath (shortcut label) defaults per device, which button component to use, menus and submenus as stacked pages, Back/return paths, persistent theme and box-size settings, and verifying that a site is fully keyboard navigable.
+---
+
+# Keyflow UI design
+
+Keyflow is a keyboard-first, grid-based interaction system for Svelte 5. Every control gets a shortcut (a *keypath*), every screen state is an *input frame*, and only the top frame of the stack responds to input. These rules are the baseline for every Keyflow app. An app that breaks one is not finished.
+
+Source of truth: https://github.com/legitminh/keyflow (README, `docs/`). If an API below disagrees with the installed version, read that version's README and follow it.
+
+## Setup
+
+Mount one `Keyflow` root and one `Document` per page, and import the stylesheet once.
+
+```svelte
+<script lang="ts">
+  import { Keyflow, Document } from '@legitminh/keyflow';
+  import '@legitminh/keyflow/styles.css';
+</script>
+
+<Keyflow options={{
+  storagePrefix: 'my-app:',   // namespace for saved preferences
+  keypathVisible: 'auto',     // shown on computers, hidden on touch devices
+  themeId: 'system',          // first-run theme; user choice overrides it
+  minBox: 40,                 // first-run box size in px; user choice overrides it
+  lockstep: true              // wheel/touch scroll pages; false keeps native scrolling
+}}>
+  <Document><!-- page content --></Document>
+</Keyflow>
+```
+
+Options are read on mount. Saved user preferences always take precedence over them.
+
+## 1. Keypaths: on for keyboards, off for touch
+
+Keypaths are the shortcut labels drawn in front of buttons. The default depends on the device:
+
+| Device | Default | Why |
+| --- | --- | --- |
+| Computer (mouse/trackpad + keyboard) | **shown** | these users navigate by keyboard |
+| iPad, iPhone, Android, other touch-first devices | **hidden** | labels are noise without a keyboard |
+
+Always pass `keypathVisible: 'auto'`. It uses the `(hover: hover) and (pointer: fine)` media query (also exposed as `detect_keypath_visible()`). Do not hard-code `true` or `false` unless the app only ever runs on one kind of device.
+
+How it behaves:
+
+- Hiding keypaths removes only the labels. Shortcut colors, press highlights and flood effects stay, and typed shortcuts keep working.
+- The automatic default is **not** saved, so it re-evaluates on each device until the user chooses.
+- Once the user toggles, their choice is saved in `localStorage` (`<storagePrefix>keypath_visible`) and wins on every later load.
+- The setting must be on the settings screen so a computer user can hide keypaths and an iPad user with a hardware keyboard can show them.
+
+```svelte
+<KeypathToggle />
+<!-- or custom labels -->
+<KeypathToggle shown_label="hide shortcuts" hidden_label="show shortcuts" />
+```
+
+Custom control:
+
+```ts
+import { keypath_visibility } from '@legitminh/keyflow';
+keypath_visibility.visible;     // current state
+keypath_visibility.set(false);
+keypath_visibility.toggle();
+```
+
+Optional configuration:
+
+- `options.keys` picks the key pool used for automatic shortcuts: `key_presets.default` (`1234qwerasdfzxcv`, the default), `.letters`, `.alphanumeric`, `.numeric`, or a custom array of at least two unique single characters. Change it at runtime with `set_available_keys()`.
+- `options.platform` (`'mac' | 'windows' | 'linux' | 'auto'`) overrides OS detection for `ctrl`/`⌘` labels.
+
+## 2. Default button: `Button`
+
+Use **`Button`** (no `priority` prop) as the default for every action. Its shortcut stays registered while it is offscreen, so **scrolling does not change any keypath**. Users can learn a shortcut and rely on it.
+
+| Need | Use |
+| --- | --- |
+| Any normal action (default) | `Button` |
+| Custom clickable content, no label drawn | `Interactable` |
+| Fixed order regardless of page position | `Button priority={n}` (lower first) |
+| A shortcut that must never change (search, save, global nav) | `StaticButton keys={['ctrl','k']}` |
+| Shortcut label only on hover/focus (dense toolbars, desktop only) | `HoverButton` |
+| Links | `Link` |
+
+Avoid `ButtonPositional`, `InteractablePositional` and `HoverButtonPositional` unless there is a specific reason. They register only while visible, so their keypaths change as the user scrolls. Use them only where the page has more controls than the key pool can label with short routes, such as a very long list. Even then, a menu page (section 3) is usually the better design.
+
+Rules:
+
+- `Button` keeps its shortcut across scrolling. It can still change when controls are added, removed or reordered, so keep page structure stable.
+- Static shortcuts must be prefix-free within a frame (`"a"` and `"ab"` in the same frame throws `RangeError`). Static keys are reserved from the automatic pool.
+- Give `HoverButton` content a descriptive label. The keypath is not part of the accessible name. Do not rely on hover buttons on touch screens.
+- Use `on_close` for the action. `on_pressed_down` / `on_pressed_up` / `on_cursor_enter` / `on_cursor_exit` are for previews and timing only.
+
+```svelte
+<Button on_close={save}>save</Button>
+<StaticButton keys={['ctrl', 'k']} on_close={openSearch}>search</StaticButton>
+```
+
+## 3. Menus are pages
+
+A menu is not a small popover. By default a menu:
+
+1. **Fills the horizontal space**: it spans the full viewport width, wraps long labels, and never scrolls horizontally.
+2. **Scrolls vertically** on its own, with its own paging keys and scroll position, independent of the page behind it.
+3. **Acts as a new page**: it covers the page, masks the page's shortcuts and clicks, and shows the menu's label as its title.
+4. **Works the same at every depth**: a submenu is another page stacked on top, with no limit on depth.
+5. **Always has a way back** (section 4).
+
+Use `SubKeyframe`. From Keyflow 0.17.0 it opens as an overlay page by default (`presentation="overlay"`). On 0.16.x and earlier the default was `inline`, so pass `presentation="overlay"` explicitly there. Nested `items` inherit the presentation, so submenus open as pages too.
+
+```svelte
+<SubKeyframe label="settings" items={[
+  { label: 'theme', items: themeItems },          // submenu → another page
+  { label: 'language', items: languageItems },    // submenu → another page
+  { label: 'export', items: [
+    { label: 'pdf', on_select: exportPdf },
+    { label: 'text', on_select: exportText }
+  ] }
+]} />
+```
+
+Only pass `presentation="inline"` for a menu of a few items that fits beside its trigger and has no submenus. Inline menus leave the rest of the row unused and close on outside clicks; overlay menus block the page until Back, Escape or a choice.
+
+Configuration:
+
+| Prop | Use |
+| --- | --- |
+| `label` | page title and accessible name; write it in lowercase |
+| `items` | list of `{ label, on_select }` or `{ label, items }` (submenu) |
+| `enterTrigger` | omit for automatic shortcut, fixed `Shortcut`, or `null` to disable |
+| `exitTrigger` | defaults to `'escape'`; keep it |
+| `backLabel` | defaults to `back` |
+| `closeOnSelect` | default `true`; set `false` for multi-pick menus |
+| `children(menu)` | custom controls inside the page (`menu.exit()`, `menu.select(item)`) |
+| `bind:open`, `bind:this` | programmatic `enter()` / `exit()` / `toggle()` |
+
+For full-screen states that are not lists (dialogs, editors, pickers), use the same model by hand: one `InputFrame` per state, `input_frame_manager.push(frame)` to open, and `pop()` to return. Stack order is independent of DOM nesting.
+
+```svelte
+<Button on_close={() => input_frame_manager.push(editorFrame)}>edit</Button>
+<InputFrame frame={editorFrame}>
+  <Button on_close={() => input_frame_manager.pop()}>back</Button>
+  ...
+</InputFrame>
+```
+
+If a fixed or sticky element (a virtual keyboard dock, a nav bar) overlays content, Keyflow detects it. Mark absolutely positioned overlays with `use:scroll_obstruction` so menus and paging stay clear of them.
+
+## 4. There is always a way back
+
+Every screen except the root must offer a return path by both keyboard and pointer:
+
+- **Escape** returns exactly one level. `SubKeyframe` does this by default; do not set `exitTrigger={null}` unless another key does the same.
+- A visible **`back` button** with a keypath. `SubKeyframe` renders one. Hand-built `InputFrame` screens must add a `Button` that calls `input_frame_manager.pop()`.
+- Returning restores the previous screen's scroll position and focuses the control that opened the screen.
+- Closing a parent closes all its descendants, so the stack never holds orphaned screens.
+- Real page navigation uses `Link` and the browser's history. Use `scroll_to_hash()` after router updates.
+
+## 5. Settings persist
+
+Theme, box size, keypath display and scrolling mode must survive reloads, closing the tab, and reopening the app or installed PWA. Keyflow saves them in `localStorage` under `storagePrefix` (`<prefix>theme_id`, `<prefix>min_box`, `<prefix>keypath_visible`, `<prefix>lockstep_scrolling`). Do not persist them yourself, do not reset them on load, and do not pass options that overwrite them after mount.
+
+Every app needs a settings screen (a page or overlay menu) with these controls together:
+
+| Setting | Choices | Control | API |
+| --- | --- | --- | --- |
+| Theme | each palette, plus `system` | one `Button` per theme, or `ThemeToggle` | `themes`, `state_theme.theme_id`, `set_theme_id(id)` |
+| Keypaths | shown / hidden | `KeypathToggle` or two `Button`s | `keypath_visibility` |
+| Box size | smaller / larger | two `Button`s: × 0.75 and × 1.25 | `min_box.value`, `min_box.set(px)` |
+
+```svelte
+<script lang="ts">
+  import { Button, keypath_visibility, min_box, set_theme_id, state_theme, themes } from '@legitminh/keyflow';
+  const DEFAULT_BOX = 40;
+  const scale = (factor: number) =>
+    min_box.set(Math.min(192, Math.max(12, Math.round(min_box.value * factor))));
+</script>
+
+{#each [...themes.map((_, i) => i), 'system'] as id}
+  <Button on_close={() => set_theme_id(id)}>
+    {id === 'system' ? 'system' : themes[id].name}{state_theme.theme_id === id ? ' ✓' : ''}
+  </Button>
+{/each}
+<Button on_close={() => keypath_visibility.set(true)}>shown</Button>
+<Button on_close={() => keypath_visibility.set(false)}>hidden</Button>
+<Button on_close={() => scale(0.75)}>× 0.75</Button> {min_box.value} px
+<Button on_close={() => scale(1.25)}>× 1.25</Button>
+<Button on_close={() => min_box.set(DEFAULT_BOX)}>reset size</Button>
+```
+
+Rules:
+
+- Offer `system` and mark the current choice.
+- Scale box size by multiplying, never by a text field. Show the value, round to whole pixels, clamp to a range the layout supports, and offer a reset.
+- Size everything from `--min-box` (`LineText`, `Indent` and Keyflow controls already do) so box size scales the whole interface.
+- Set colors through `themes` (`--primary`, `--secondary`, `--tertiary`, `--background`) with `colorScheme: 'light' | 'dark'` on each, not in your own CSS, so switching themes keeps working.
+- App-specific preferences (such as language) go on the same screen but in the app's own storage, persisted the same way.
+
+## 6. Other baseline rules
+
+- **Lowercase interface text**: labels, buttons, headings, menu items, messages. Keep case only for data (file names, flags, user input).
+- **No hidden mouse-only actions**: every action is a Keyflow control, so it has a keypath and works from the keyboard and from touch.
+- **Text entry** uses `TextBox`, `LineTextBox` or `NumberBox`. Entry has a shortcut; Escape (and Shift+Enter for multi-line) exits back to the page frame.
+- **Sliders** use `HorizontalSlider` / `VerticalSlider` (persistent buttons) by default.
+- **Paging**: keep the `Document` up/down controls and always give them fixed keys (see "Scroll keys are fixed" below). Wrap blocks that should not be split across pages in `use:must_view`.
+
+### Scroll keys are fixed
+
+Scrolling takes priority over every other shortcut and uses the same keys in every project. If the paging keys are left automatic, they take whatever keys are free, and those change as controls are added or removed. Users then lose track of how to scroll. So pass `scrollKeys` explicitly on every `Document` (and as `keys` on a standalone `ScrollIndicator`):
+
+| Key pool (`options.keys`) | down | up |
+| --- | --- | --- |
+| contains both `j` and `k` (`letters`, `alphanumeric`, custom) | `j` | `k` |
+| otherwise, if it contains `1` and `2` (`default`, `numeric`) | `1` | `2` |
+| otherwise | first key in the pool | second key in the pool |
+
+```svelte
+<script lang="ts">
+  import { Document, key_presets } from '@legitminh/keyflow';
+  const KEYS = key_presets.default;
+  /** Fixed paging keys: j/k when the pool has them, else 1/2, else its first two keys. */
+  const scroll_keys = (pool: readonly string[]) =>
+    pool.includes('j') && pool.includes('k') ? { down: 'j', up: 'k' }
+      : pool.includes('1') && pool.includes('2') ? { down: '1', up: '2' }
+      : { down: pool[0], up: pool[1] };
+</script>
+
+<Keyflow options={{ keys: KEYS, ... }}>
+  <Document scrollKeys={scroll_keys(KEYS)}>...</Document>
+</Keyflow>
+```
+
+Static keys are taken out of the automatic pool, so no other control can claim the scroll keys. They must stay prefix-free within the frame, so don't give another `StaticButton` a route that starts with a scroll key. Any other scrolling frame you mount (a `Camera` with its own `ScrollIndicator`) uses the same two keys. In Keyflow 0.16, `SubKeyframe` overlay pages render their `ScrollIndicator` without a `keys` prop, so their paging keys stay automatic. Prefer short menus there until Keyflow exposes the setting. Re-derive them if the app changes its key pool with `set_available_keys()`.
+- **Long titles** in tight spaces use `BoundedText`.
+
+## 7. Test that the site is fully keyboard navigable
+
+Run the checklist in [references/testing.md](references/testing.md) before calling a Keyflow UI done. In short:
+
+1. Unplug the mouse: reach and activate every action, menu, submenu, text field and setting by keypath alone.
+2. Escape from every screen returns one level, and the root is reached from any depth.
+3. Keypaths stay the same after scrolling, and the paging keys are the fixed scroll keys (`j`/`k`, else `1`/`2`, else the pool's first two).
+4. Menus are full-width, scroll vertically, block the page underneath, and have no horizontal overflow.
+5. Desktop shows keypaths and a touch emulation hides them, until the user toggles.
+6. Theme, box size and keypath choice survive a reload and a new browser context with the same storage.
+
+Automate these with Playwright; [references/testing.md](references/testing.md) has ready-to-adapt specs.
