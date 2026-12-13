@@ -43,15 +43,17 @@
   function measure() {
     const route = node?.querySelector<HTMLElement>(':scope > .route');
     if (!node || !route || overlay || !node.getClientRects().length) { too_big = false; return; }
-    // Measure with and without the keypath in one frame. The data attribute is outside the
-    // viewport observer's attribute filter, so measuring does not schedule another measurement.
+    // A keypath out of bounds keeps its space, so the current layout always includes it.
+    const bounds = usable_viewport(node), limit = keypath_fit.threshold + .5, shown = node.getBoundingClientRect();
+    const outside = shown.bottom <= bounds.top || shown.top >= bounds.bottom || shown.right <= bounds.left || shown.left >= bounds.right;
+    if (outside || overflow(shown, bounds) <= limit) { too_big = false; return; }
+    // Only a button cut by an edge of the bounds needs the layout without its keypath, in the same frame.
+    // Each such measurement forces a reflow. The data attribute is outside the viewport observer's
+    // attribute filter, so measuring does not schedule another measurement.
     route.setAttribute('data-keyflow-measure', 'without');
     const without = node.getBoundingClientRect();
-    route.setAttribute('data-keyflow-measure', 'with');
-    const shown = node.getBoundingClientRect();
     route.removeAttribute('data-keyflow-measure');
-    const bounds = usable_viewport(node), threshold = keypath_fit.threshold;
-    too_big = overflow(shown, bounds) > threshold + .5 && overflow(without, bounds) <= threshold + .5;
+    too_big = overflow(without, bounds) <= limit;
   }
   $effect(() => {
     if (!node || !visible || overlay) { too_big = false; return; }

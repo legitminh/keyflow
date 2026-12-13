@@ -232,3 +232,29 @@ test('dynamic automatic controls expand, shrink and reorder without disturbing f
   cleanup();
   assert.deepEqual(get(input._available_keys), ['a', 'b', 'c', 'd']);
 });
+
+test('macOS chords finish when Command is released, since it swallows the keyup of keys held with it', () => {
+  const down = (key, code, extra) => event(key, { code, ...extra });
+  const f = fixture(['mod', 's'], 'mac');
+  for (let times = 1; times <= 2; times++) {
+    f.manager.keydown(down('Meta', 'MetaLeft'));
+    f.manager.keydown(down('s', 'KeyS'));
+    assert.equal(f.calls(), times - 1);
+    assert.equal(f.manager.keyup(down('Meta', 'MetaLeft')), true); // No keyup for S ever arrives.
+    assert.equal(f.calls(), times);
+    assert.equal(get(f.manager.progress).depth, 0);
+  }
+  // Where S is released last its keyup does arrive, and must not run the action again.
+  f.manager.keydown(down('Meta', 'MetaLeft')); f.manager.keydown(down('s', 'KeyS'));
+  f.manager.keyup(down('Meta', 'MetaLeft')); f.manager.keyup(down('s', 'KeyS'));
+  assert.equal(f.calls(), 3);
+  f.cleanup();
+  // Other modifiers do get their keyup, so they still hold the chord open.
+  const shifted = fixture(['mod', 'shift', 's'], 'mac');
+  shifted.manager.keydown(down('Meta', 'MetaLeft')); shifted.manager.keydown(down('Shift', 'ShiftLeft'));
+  shifted.manager.keydown(down('s', 'KeyS')); shifted.manager.keyup(down('Meta', 'MetaLeft'));
+  assert.equal(shifted.calls(), 0);
+  shifted.manager.keyup(down('Shift', 'ShiftLeft'));
+  assert.equal(shifted.calls(), 1);
+  shifted.cleanup();
+});

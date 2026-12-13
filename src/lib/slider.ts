@@ -49,8 +49,17 @@ export function normalize_slider_value(value: number, min: number, max: number, 
   if (![value, min, max, step, max - min].every(Number.isFinite) || max <= min || step <= 0) {
     throw new RangeError('Slider values must be finite, max must exceed min, and step must be positive');
   }
+  return snap_to_step(value, min, max, step);
+}
+
+/**
+ * Clamp and snap without validation; either bound may be infinite. Steps count from `min`, or from
+ * zero without one: counting from a huge stand-in bound would round away the value's own digits.
+ */
+export function snap_to_step(value: number, min: number, max: number, step: number): number {
   if (value <= min) return min;
   if (value >= max) return max;
+  const origin = Number.isFinite(min) ? min : 0;
   // Remove floating point tails without limiting values to integer steps.
-  return Math.max(min, Math.min(max, Number((min + Math.round((value - min) / step) * step).toPrecision(15))));
+  return Math.max(min, Math.min(max, Number((origin + Math.round((value - origin) / step) * step).toPrecision(15))));
 }

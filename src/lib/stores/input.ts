@@ -140,14 +140,17 @@ export const update_input_token = (token: InputToken, priority: number, frame: I
   token.priority = priority;
   const previous = frame.ordered;
   if (!frame.tokens.has(token)) return previous;
+  // Controls re-measure on every scroll and resize, nearly always in place. Staying put also keeps
+  // the order of equal priorities, which re-inserting would rotate.
+  const index = previous.indexOf(token);
+  if ((index === 0 || previous[index - 1].priority <= priority) &&
+      (index === previous.length - 1 || priority <= previous[index + 1].priority)) return previous;
   const next = previous.filter((item) => item !== token);
   insert_sorted(next, token, compare);
-  if (next.some((item, index) => item !== previous[index])) {
-    frame.ordered = next;
-    if (frame === activeState) {
-      _list_input_token.set(next);
-      rebuild_routes();
-    }
+  frame.ordered = next;
+  if (frame === activeState) {
+    _list_input_token.set(next);
+    rebuild_routes();
   }
   return next;
 };

@@ -47,6 +47,8 @@ interface Node { children: Map<string, Node>; token?: StaticInputToken; depth: n
 const node = (depth: number): Node => ({ children: new Map(), depth });
 type KeyEvent = Pick<KeyboardEvent, 'key' | 'code' | 'repeat'> & Pick<InteractionDetails, 'source' | 'original_event'>;
 export interface StaticProgress { node: object | null; depth: number; complete: boolean }
+/** Modifiers report their own keyup on macOS even while Command is held; other keys do not. */
+const modifiers = new Set(['meta', 'control', 'alt', 'shift']);
 const idle: StaticProgress = { node: null, depth: 0, complete: false };
 
 /** Ordered trie lookup: O(1) per event, plus O(n) store notifications to mounted displays. */
@@ -172,7 +174,15 @@ export class StaticInputManager {
 
   keyup(event: KeyEvent): boolean {
     const key = normalize_event_key(event.key);
-    if (!this.pressed.delete(event.code || key)) return false;
+    let released = this.pressed.delete(event.code || key);
+    // macOS never sends the keyup of a key released while Command is held, so releasing Command
+    // releases those keys too. Otherwise ⌘ chords would wait forever for a key that is already up.
+    if (this.platform === 'mac' && key === 'meta' && event.source !== 'virtual') {
+      for (const [identity, held] of this.pressed) {
+        if (!modifiers.has(held)) released = this.pressed.delete(identity);
+      }
+    }
+    if (!released) return false;
     if (!this.pressed.size && this.cursor.token) this.finish(event);
     return true;
   }

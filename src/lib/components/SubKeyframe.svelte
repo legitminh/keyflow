@@ -118,7 +118,8 @@
     event.preventDefault();
     const index = nodes.indexOf(target);
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? nodes.length - 1
-      : (index + (event.key === 'ArrowDown' ? 1 : -1) + nodes.length) % nodes.length;
+      : event.key === 'ArrowDown' ? (index + 1) % nodes.length
+        : (index <= 0 ? nodes.length : index) - 1; // From the panel itself (-1), up wraps to the last.
     nodes[next].focus({ preventScroll: true });
     nodes[next].scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
     refresh_viewports();

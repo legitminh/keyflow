@@ -1,4 +1,4 @@
-import { min_box } from './layout.svelte';
+import { min_box } from './layout.svelte.js';
 import { cubicOut } from 'svelte/easing';
 import { Tween } from 'svelte/motion';
 import { get } from 'svelte/store';

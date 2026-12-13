@@ -127,8 +127,10 @@ export class TextareaEditor {
       if (!text) return editor.composition.cancel();
       const { start, end } = this.mark ?? this.read();
       const original = this.mark ? this.mark.original : this.element.value.slice(start, end);
+      const before = this.element.value.length;
       this.replace(text, start, end);
-      this.setMark({ start, end: start + text.length, original });
+      // Mark what was really inserted: maxlength can cut it short, and beforeinput can reject it.
+      this.setMark({ start, end: end + this.element.value.length - before, original });
     },
     commit: (text) => {
       const { start, end } = this.mark ?? this.read();
@@ -162,16 +164,14 @@ export class TextareaEditor {
   }
   private step(position: number, direction: -1 | 1, byWord = false) {
     const value = this.element.value;
-    if (byWord) {
-      const segments = [...words.segment(value)].filter((segment) => segment.isWordLike);
-      if (direction < 0) return segments.reverse().find((segment) => segment.index < position)?.index ?? 0;
-      const next = segments.find((segment) => segment.index + segment.segment.length > position);
-      return next ? next.index + next.segment.length : value.length;
+    // Look segments up from the caret instead of splitting the whole text on every key.
+    const segments = (byWord ? words : graphemes).segment(value);
+    for (let at = direction < 0 ? position - 1 : position; at >= 0 && at < value.length;) {
+      const { index, segment, isWordLike } = segments.containing(at)!;
+      if (!byWord || isWordLike) return direction < 0 ? index : index + segment.length;
+      at = direction < 0 ? index - 1 : index + segment.length;
     }
-    const boundaries = [...graphemes.segment(value)].map((segment) => segment.index);
-    boundaries.push(value.length);
-    return direction < 0 ? boundaries.reverse().find((index) => index < position) ?? 0
-      : boundaries.find((index) => index > position) ?? value.length;
+    return direction < 0 ? 0 : value.length;
   }
   private move(key: string, extend: boolean, byWord: boolean, command: boolean) {
     const { value, start, end, direction } = this.read();

@@ -2,7 +2,7 @@ import { min_box } from './stores/layout.svelte.js';
 import { lockstep_scrolling } from './stores/scroll.svelte.js';
 import { keypath_visibility, detect_keypath_visible } from './stores/keypath.svelte.js';
 import { themes, set_theme_id, initialize_theme, type Theme, type ThemeId } from './stores/theme.svelte.js';
-import { readPreference, setStoragePrefix } from './storage.js';
+import { readPreference, setStoragePrefix, withoutSaving } from './storage.js';
 import { dispatch_key_input, reset_input, has_input_frame_handler } from './input-events.js';
 import { set_available_keys } from './stores/input.js';
 import { configure_input_frames } from './input-frames.js';
@@ -52,16 +52,17 @@ export function initializeKeyflow(options: KeyflowOptions = {}) {
   if (options.keys) set_available_keys(options.keys);
   if (options.colorEngine) set_color_engine(options.colorEngine);
   const savedSize = Number(readPreference('min_box'));
-  min_box.set(Number.isFinite(savedSize) && savedSize > 0 ? savedSize : (options.minBox ?? 48));
   const savedTheme = readPreference('theme_id');
   const themeId = savedTheme === null ? (options.themeId ?? 0)
     : savedTheme === 'system' ? 'system' : Number(savedTheme);
-  set_theme_id(themeId === 'system' || (Number.isInteger(themeId) && themes[themeId]) ? themeId : 0);
-  const cleanup_theme = initialize_theme();
   const savedScroll = readPreference('lockstep_scrolling');
-  lockstep_scrolling.set(
-    savedScroll === null ? (options.lockstep ?? true) : savedScroll !== 'false'
-  );
+  // Saved values are already stored, and defaults must stay unsaved so the app can change them later.
+  withoutSaving(() => {
+    min_box.set(Number.isFinite(savedSize) && savedSize > 0 ? savedSize : (options.minBox ?? 48));
+    set_theme_id(themeId === 'system' || (Number.isInteger(themeId) && themes[themeId]) ? themeId : 0);
+    lockstep_scrolling.set(savedScroll === null ? (options.lockstep ?? true) : savedScroll !== 'false');
+  });
+  const cleanup_theme = initialize_theme();
   const savedKeypath = readPreference('keypath_visible');
   const initialKeypath = options.keypathVisible ?? true;
   keypath_visibility.visible = savedKeypath === null
