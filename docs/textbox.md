@@ -194,7 +194,7 @@ The flick-alpha Escape key replaces the former semicolon slot: tap Escape exits,
 
 ## Single-line text and numbers
 
-`LineTextBox` is a TextBox that holds one line and sits inline at one min-box of height. Enter (physical or virtual) finishes editing before the input method can insert a newline. Pasted, programmatically assigned and API-inserted line breaks become spaces. Existing `<TextBox singleLine />` usage has the same behavior. `NumberBox` builds on it: the draft is parsed when editing ends, clamped to `min`/`max`, snapped to `step`, and written to `value`. Text that doesn't parse reverts. While editing, ArrowUp/ArrowDown nudge by one step.
+`LineTextBox` is a TextBox that holds one line and sits inline at one min-box of height. Enter (physical or virtual) finishes editing before the input method can insert a newline. Pasted, programmatically assigned and API-inserted line breaks become spaces. Existing `<TextBox singleLine />` usage has the same behavior. `NumberBox` builds on it: the draft is parsed when editing ends, clamped to `min`/`max`, snapped to `step`, and written to `value`. Steps count from `min`, or from zero without one. Text that doesn't parse reverts, and `digits` only affects display: leaving the field unedited keeps the value's hidden digits. While editing, ArrowUp/ArrowDown nudge by one step.
 
 ```svelte
 <script lang="ts">

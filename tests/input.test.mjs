@@ -129,3 +129,20 @@ test('an unused completed automatic route is cleared before the next attempt', (
   input.add_key_strokes('a'); input.add_key_strokes('a');
   assert.equal(input.take_input_action('a'), tokens[0].on_close);
 });
+
+test('re-measuring a control at the same position never reshuffles or rebuilds shortcuts', () => {
+  const tokens = [token(5), token(5), token(5), token(9)];
+  tokens.forEach(input.add_input_token);
+  const order = get(input.list_input_token);
+  let rebuilds = -1; // The first notification is the subscription itself.
+  const stop = input.map_key_route.subscribe(() => rebuilds++);
+  input.add_key_strokes('a');
+  for (const item of tokens) input.update_list_input_token(item, item.priority);
+  assert.deepEqual(get(input.list_input_token), order);
+  assert.equal(rebuilds, 0);
+  assert.deepEqual(get(input.list_key_strokes), [0], 'a partly entered route survives');
+  input.update_list_input_token(tokens[3], 1);
+  assert.equal(get(input.list_input_token)[0], tokens[3]);
+  assert.equal(rebuilds, 1);
+  stop();
+});

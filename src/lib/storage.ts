@@ -1,4 +1,5 @@
 let prefix = 'keyflow:';
+let saving = true;
 
 export function setStoragePrefix(value: string) {
   prefix = value;
@@ -26,7 +27,14 @@ export function readPreference(key: string): string | null {
   }
 }
 
+/** Run `apply` without saving the preferences it sets: app defaults are not user choices. */
+export function withoutSaving(apply: () => void) {
+  saving = false;
+  try { apply(); } finally { saving = true; }
+}
+
 export function writePreference(key: string, value: string) {
+  if (!saving) return;
   try {
     if (typeof window !== 'undefined') window.localStorage.setItem(prefix + key, value);
   } catch {

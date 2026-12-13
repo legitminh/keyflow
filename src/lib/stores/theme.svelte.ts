@@ -50,9 +50,16 @@ function system_is_dark() {
     && window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
+/** Custom properties set by the applied theme, so the next one can drop those it does not define. */
+let applied: string[] = [];
+
 function apply_theme() {
   if (typeof document !== 'undefined') {
     const theme = get_current_theme();
+    for (const key of applied) {
+      if (!(key in theme.name_to_color)) document.documentElement.style.removeProperty(key);
+    }
+    applied = Object.keys(theme.name_to_color);
     for (const [key, color] of Object.entries(theme.name_to_color)) {
       document.documentElement.style.setProperty(key, color);
     }

@@ -298,7 +298,7 @@ Practices:
 
 A character string such as `"ab"` means press a then b. Use an array to include named keys, such as `['ctrl', 'k']`, `['shift', 'a']`, or `['esc', 'a']`. A recognized single name such as `"esc"` or `"shift"` binds that key alone; to spell a word that is also a key name, use individual character array entries. A literal `+` is an ordinary character key, never a sequence separator.
 
-All keys follow the same rules: keydown order defines the sequence, keys may overlap or be released between presses, and the action runs once every participating key has been released. Sequences have no timeout. Repeated presses such as `"aab"` work; keyboard auto-repeat does not advance the sequence. Letter matching and displayed letters are always lowercase: `a` and `A` identify the same key. Displays concatenate their key symbols directly, such as `ab`, `⌘k`, or `⇧a`.
+All keys follow the same rules: keydown order defines the sequence, keys may overlap or be released between presses, and the action runs once every participating key has been released. On macOS, releasing Command also releases the other non-modifier keys held with it, because the system never reports their release; `⌘s` runs when Command comes up. Sequences have no timeout. Repeated presses such as `"aab"` work; keyboard auto-repeat does not advance the sequence. Letter matching and displayed letters are always lowercase: `a` and `A` identify the same key. Displays concatenate their key symbols directly, such as `ab`, `⌘k`, or `⇧a`.
 
 ### Conflicts and automatic assignment
 
@@ -372,7 +372,7 @@ By default a `must_view` block that the viewport's edge cuts off shows at 50% op
 
 ## Configure the flow
 
-Pass initial options to `Keyflow`. They are read on mount; saved session preferences take precedence over initial theme, size, and scrolling defaults.
+Pass initial options to `Keyflow`. They are read on mount; preferences the user has saved take precedence over initial theme, size, and scrolling defaults. The defaults themselves are not saved, so changing them later reaches everyone who has not made a choice.
 
 ```svelte
 <Keyflow

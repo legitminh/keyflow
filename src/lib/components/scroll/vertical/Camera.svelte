@@ -131,16 +131,21 @@ nothing to scroll vertically.
       lastTouchY = null;
     }
 
+    // The browser took the gesture over (a pinch, an edge swipe): it is not a page turn.
+    function touchCancel() { touchStartY = lastTouchY = null; }
+
     viewport.addEventListener('wheel', wheelHandler, { passive: false });
     viewport.addEventListener('touchstart', touchStart, { passive: true });
     viewport.addEventListener('touchmove', touchMove, { passive: false });
     viewport.addEventListener('touchend', touchEnd, { passive: true });
+    viewport.addEventListener('touchcancel', touchCancel, { passive: true });
 
     return () => {
       viewport.removeEventListener('wheel', wheelHandler as EventListener);
       viewport.removeEventListener('touchstart', touchStart as EventListener);
       viewport.removeEventListener('touchmove', touchMove as EventListener);
       viewport.removeEventListener('touchend', touchEnd as EventListener);
+      viewport.removeEventListener('touchcancel', touchCancel as EventListener);
     };
   });
 

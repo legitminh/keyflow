@@ -7,7 +7,7 @@
   import TextBox from './TextBox.svelte';
   import type { Shortcut } from '../shortcuts.js';
   import type { TextBoxController } from '../textbox.js';
-  import { normalize_slider_value } from '../slider.js';
+  import { snap_to_step } from '../slider.js';
 
   let { value = $bindable(0), min = -Infinity, max = Infinity, step = 1, digits, label = 'number', enterTrigger, exitTrigger = 'escape',
     priority = 0, showEntry = true, disabled = false, exitOnClickOutside = false, exitOnShiftEnter = true, autoSelectAllContent = false,
@@ -31,19 +31,34 @@
   } = $props();
 
   let box = $state<TextBoxController>();
-  const places = $derived(digits ?? Math.max(0, (String(step).split('.')[1] ?? '').length));
+  /** Fraction digits of a step, including ones written like `1e-7`. */
+  function fraction_digits(n: number) {
+    const [mantissa, exponent = '0'] = String(n).split('e');
+    return Math.min(100, Math.max(0, (mantissa.split('.')[1] ?? '').length - Number(exponent)));
+  }
+  const places = $derived(digits ?? fraction_digits(step));
   const show = (n: number) => Number.isFinite(n) ? n.toFixed(places) : '';
   let draft = $state('');
   let editing = false;
+  // The number behind the draft we last wrote. `digits` may show fewer digits than it has, so a
+  // draft the user left alone stands for this number, not for its rounded text.
+  let written = { text: '', number: NaN };
 
-  function clampSnap(n: number) {
-    const lo = Number.isFinite(min) ? min : -Number.MAX_SAFE_INTEGER, hi = Number.isFinite(max) ? max : Number.MAX_SAFE_INTEGER;
-    return normalize_slider_value(n, lo, hi, step > 0 ? step : 1);
+  function write(n: number) {
+    written = { text: show(n), number: n };
+    draft = written.text;
   }
+  /** The draft's number, or NaN when it is empty or does not parse. */
+  function read(text: string) {
+    const trimmed = text.trim();
+    if (trimmed === written.text) return written.number;
+    return trimmed === '' ? NaN : Number(trimmed.replace(',', '.'));
+  }
+  const clampSnap = (n: number) => snap_to_step(n, min, max, step > 0 ? step : 1);
   function commit(text: string) {
     editing = false;
-    const parsed = Number(text.trim().replace(',', '.'));
-    if (text.trim() === '' || !Number.isFinite(parsed)) { draft = show(value); return; }
+    const parsed = read(text);
+    if (!Number.isFinite(parsed)) { draft = show(value); return; }
     const next = clampSnap(parsed);
     draft = show(next);
     if (next !== value) { value = next; onchange?.(next); }
@@ -59,13 +74,13 @@
   onkeydown={(event) => {
     if (!editing || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
     event.preventDefault();
-    const base = Number(draft.trim()), next = clampSnap((Number.isFinite(base) ? base : value) + (event.key === 'ArrowUp' ? step : -step));
-    draft = show(next);
+    const base = [read(draft), value, 0].find(Number.isFinite)!;
+    write(clampSnap(base + (event.key === 'ArrowUp' ? step : -step)));
   }}>
   <TextBox bind:this={box} bind:value={draft} singleLine {label} {enterTrigger} {exitTrigger} {priority} {showEntry} {disabled}
     {exitOnClickOutside} {exitOnShiftEnter} {autoSelectAllContent}
     inputmode="decimal" spellcheck={false}
-    onenter={() => { editing = true; draft = show(value); }}
+    onenter={() => { editing = true; write(value); }}
     onexit={(text) => commit(text)} />
 </span>
 
