@@ -1,6 +1,6 @@
 ---
 name: keyflow-ui-design
-description: UI design guidelines for keyboard-first websites built with Keyflow (@legitminh/keyflow, Svelte 5). Use when designing, building, reviewing or testing any Keyflow page or app: keypath (shortcut label) defaults per device, which button component to use, menus and submenus as stacked pages, Back/return paths, persistent theme and box-size settings, and verifying that a site is fully keyboard navigable.
+description: UI design guidelines for keyboard-first websites built with Keyflow (@legitminh/keyflow, Svelte 5). Use when designing, building, reviewing or testing any Keyflow page or app: keypath (shortcut label) defaults per device, which button component to use, menus and submenus as stacked pages, searchable collections (search box, tags and a results list), Back/return paths, persistent theme and box-size settings, and verifying that a site is fully keyboard navigable.
 ---
 
 # Keyflow UI design
@@ -146,6 +146,70 @@ For full-screen states that are not lists (dialogs, editors, pickers), use the s
 ```
 
 If a fixed or sticky element (a virtual keyboard dock, a nav bar) overlays content, Keyflow detects it. Mark absolutely positioned overlays with `use:scroll_obstruction` so menus and paging stay clear of them.
+
+### A searchable collection
+
+When the user picks one thing out of many (songs, tutorials, articles, projects) and the list outgrows a screen, use this pattern in place of nested menus. Every item stays one search away, and the same screen works for browsing. It is either the page itself (a home page that is a collection of guides) or the `children` of a `SubKeyframe` (a song picker).
+
+From top to bottom:
+
+1. **Search box**: one `TextBox` with `rows={1}`, `wrap="off"` and the fixed `enterTrigger="/"`. The screen opens with its shortcuts live, not inside the box. Typing filters at once; Escape stops typing and keeps the query.
+2. **Enter opens the first match** and leaves the box. With an empty query Enter only leaves the box.
+3. **Tags**: a `role="group"` row of `Button`s that toggle. Mark the ones that are on with `✓` in the text, not by color alone. An item must carry every chosen tag.
+4. **Count** in a live region (`role="status"`): `12 of 80 songs`.
+5. **Results**: a `<ul>` with one `Button` per item: title first, then one short line that tells similar items apart. Mark the current item with `✓`.
+6. **Empty state**: one line that says nothing matched and what to try.
+
+```svelte
+<script lang="ts">
+  import { Button, TextBox, type TextBoxController } from '@legitminh/keyflow';
+  import { items, search, TAGS, type Tag } from './collection';
+  let { open }: { open: (id: string) => void } = $props();
+  let query = $state('');
+  let tags = $state(new Set<Tag>());
+  let box = $state<TextBoxController>();
+  const results = $derived(search(query, tags));
+
+  function toggle(tag: Tag) {
+    const next = new Set(tags);
+    if (!next.delete(tag)) next.add(tag);
+    tags = next;
+  }
+  // Enter opens the first match instead of adding a line.
+  $effect(() => {
+    if (!query.includes('\n')) return;
+    query = query.replace(/\n/g, '');
+    const first = query.trim() ? results[0] : undefined;
+    void box?.exit().then(() => { if (first) open(first.id); });
+  });
+</script>
+
+<TextBox bind:this={box} bind:value={query} label="search guides" placeholder="search guides"
+  rows={1} wrap="off" enterTrigger="/" />
+<div role="group" aria-label="tags">
+  {#each TAGS as tag}<Button on_close={() => toggle(tag)}>{tags.has(tag) ? '✓ ' : ''}{tag}</Button>{/each}
+</div>
+<p role="status">{results.length} of {items.length} guides</p>
+{#if results.length}
+  <ul>
+    {#each results as item (item.id)}
+      <li><Button on_close={() => open(item.id)}>{item.title} <small>{item.summary}</small></Button></li>
+    {/each}
+  </ul>
+{:else}<p>nothing matches. try fewer words or tags.</p>{/if}
+```
+
+Matching:
+
+- **Fold both sides**: `text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()`, plus letters that do not decompose (`đ` → `d`). `truyen kieu` must find `Truyện Kiều`.
+- **Every word of the query must match**, in any order, from the start of a word. Scripts without spaces, such as Chinese, match anywhere.
+- **Best match first**: title, then key words and examples, then body text. Keep the collection's own order within a rank and for an empty query.
+- **Index every language the app has**, not just the current one.
+- **Search inside long items**: when items have sections, a query also returns the section, labelled with the item it belongs to, and opens at that section. Without a query, list only whole items.
+
+Result keypaths change as the list is filtered; the fixed `/` and Enter are the stable route. In a `SubKeyframe`, pass `disabled={!menu.active}` to the buttons and call `menu.exit()` after choosing.
+
+Examples: nha.code's song menu (`src/lib/sheet/SongMenu.svelte`, a `SubKeyframe`) and the siêw việt home page (`src/lib/sv/IntroPage.svelte` in sieuviet.site, a page).
 
 ## 4. There is always a way back
 

@@ -18,6 +18,7 @@ Use a desktop browser with a fresh profile (or clear `localStorage` for the site
 10. **Persistence.** Reload. Close the tab and reopen the site. Theme, box size and keypath choice are unchanged.
 11. **Touch default.** Open the site on an iPad or iPhone (or device emulation with touch): keypaths are hidden. Toggle them on, reload, and they stay on.
 12. **Box size extremes.** At the smallest and largest box size, nothing overlaps, nothing scrolls horizontally, and every keypath is still visible.
+13. **Searchable collections.** `/` enters the search box, unaccented typing finds accented titles, the count updates, Enter opens the first match, Escape leaves the box with the query kept, tags toggle by keypath, and a query with no match says so.
 
 ## Playwright specs
 
