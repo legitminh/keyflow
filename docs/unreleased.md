@@ -2,6 +2,7 @@
 
 ## Changes
 
+- `Heading` (`level` 1–6) renders an `h1`–`h6` with HTML's default sizes and margins and its own hue per level, from `f(256, 32, level - 1)`. It is dark in light color schemes and light in dark ones (`--keyflow-heading-lightness`). Use it inside `LineText`, nested in `Indent`, for outlined documents such as Notework's Svelte export. See `/text`.
 - Shortcut tints are opaque: the hue's color mixed with the theme's `--background`, with stronger mixes in dark color schemes, so buttons stand out as much in dark mode as in light mode. Light mode looks the same as before. Strengths can be overridden with `--keyflow-shortcut-*-strength`; `.button` also exposes `--shortcut-color`. Keyflow sets `data-keyflow-scheme` on `<html>` to the resolved `light` or `dark` scheme.
 - A button's keypath never gets narrower. When other buttons come and go and its keypath gets shorter (2 keys → 1), the shorter keypath is padded on the right to the widest one shown, so the button keeps its width. This ends the flicker where shrinking buttons let more buttons in, which made keypaths 2 keys again.
 - When a shorter keypath is padded to its allotted width, its pending-key background now fills that padding instead of leaving an uncolored gap.

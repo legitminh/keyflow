@@ -68,7 +68,7 @@ Commit that archive and the consumer's lockfile so a clean checkout needs neithe
   import {
     Keyflow,
     Document,
-    LineText,
+    LineText, Heading,
     ButtonPositional,
     ThemeToggle,
     KeypathToggle,
@@ -81,7 +81,7 @@ Commit that archive and the consumer's lockfile so a clean checkout needs neithe
 
 <Keyflow options={{ keypathVisible: 'auto' }}>
   <Document>
-    <LineText><h1>My project</h1></LineText>
+    <LineText><Heading level={1}>My project</Heading></LineText>
     <LineText>
       <ButtonPositional on_close={() => count++}>count: {count}</ButtonPositional>
     </LineText>

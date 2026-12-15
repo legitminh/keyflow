@@ -19,6 +19,7 @@ export { default as Link } from './components/Link.svelte';
 export { default as LineText } from './components/LineText.svelte';
 export { default as BoundedText } from './components/BoundedText.svelte';
 export { default as Indent } from './components/Indent.svelte';
+export { default as Heading } from './components/Heading.svelte';
 export { default as Image } from './components/Image.svelte';
 export { default as Document } from './components/scroll/vertical/Document.svelte';
 export { default as Camera } from './components/scroll/vertical/Camera.svelte';

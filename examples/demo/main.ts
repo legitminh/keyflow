@@ -2,6 +2,7 @@ import { mount } from 'svelte';
 import App from './App.svelte';
 import ScrollFramesDemo from './ScrollFramesDemo.svelte';
 import StaticDemo from './StaticDemo.svelte';
+import TextDemo from './TextDemo.svelte';
 import StackDemo from './StackDemo.svelte';
 import FramesDemo from './FramesDemo.svelte';
 import MixedDemo from './MixedDemo.svelte';
@@ -32,5 +33,6 @@ const component = window.location.pathname === '/scrollframes' ? ScrollFramesDem
   : window.location.pathname === '/horizontal' ? HorizontalDemo
   : window.location.pathname === '/viewports' ? ViewportsDemo
   : window.location.pathname === '/regressions' ? RegressionsDemo
+  : window.location.pathname === '/text' ? TextDemo
   : window.location.pathname === '/static' ? StaticDemo : StackDemo;
 mount(component, { target: document.getElementById('app')! });
