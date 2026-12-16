@@ -2,6 +2,14 @@
 
 ## Changes
 
+- Hold layers: modifiers are held steps. Holding `mod` (⌘ on macOS, Ctrl elsewhere) enters a layer where chords repeat without releasing it (⌘C ⌘V ⌘C), further modifiers nest in order (`['mod', 'shift', 'z']`), and unbound keys, scrolling and clicks pass through. Releasing a modifier ends its layer and the layers inside it. Unbound or out-of-order modifiers block chords, so ⇧⌘Z no longer runs ⌘Z. See [hold layers](hold-layers.md) and `/static`.
+- `fire` on `StaticButton`, `StaticInteractable` and `static_input.register(token, keys, { fire })`: `'press'` (entry), `'release'` (exit) or `'hold'` (an expiring binding, reported through `on_pressed_down` / `on_pressed_up`). Hold bindings may prefix other bindings, and several may share keys.
+- `HoldLayer` renders `children(held)` and binds static controls inside it under its keys, for shortcut sheets shown while a modifier is held. Layers can mount controls while held; focus changes keep held layers.
+- New exports: `HoldLayer`, `input_platform`, `get_input_platform`, `parse_shortcut`, `shortcut_parts`, `default_static_fire`, and the `StaticFire`, `StaticBindingOptions`, `StaticShortcutDescription` and `StaticProgress` types. `StaticProgress.nodes` holds the whole path. `reset_input({ keep_held: true })` keeps held layers.
+- **Breaking:** chords (a binding whose earlier keys include a modifier, such as `['ctrl', 'k']` or TextBox's Shift+Enter exit) run `on_close` as their last key goes down instead of after every key is released. Pass `fire="release"` for the exit timing.
+- **Breaking:** a modifier must be held for the chord; tapping Ctrl and then pressing K no longer runs `['ctrl', 'k']`. Virtual keyboard modifiers still latch for the next key.
+- New design skill section on modifier shortcuts, and a `keyflow-compliance` skill that audits a consuming project.
+
 - `Heading` (`level` 1–6) renders an `h1`–`h6` with HTML's default sizes and margins and its own hue per level, from `f(256, 32, level - 1)`. It is dark in light color schemes and light in dark ones (`--keyflow-heading-lightness`). Use it inside `LineText`, nested in `Indent`, for outlined documents such as Notework's Svelte export. See `/text`.
 - Shortcut tints are opaque: the hue's color mixed with the theme's `--background`, with stronger mixes in dark color schemes, so buttons stand out as much in dark mode as in light mode. Light mode looks the same as before. Strengths can be overridden with `--keyflow-shortcut-*-strength`; `.button` also exposes `--shortcut-color`. Keyflow sets `data-keyflow-scheme` on `<html>` to the resolved `light` or `dark` scheme.
 - A button's keypath never gets narrower. When other buttons come and go and its keypath gets shorter (2 keys → 1), the shorter keypath is padded on the right to the widest one shown, so the button keeps its width. This ends the flicker where shrinking buttons let more buttons in, which made keypaths 2 keys again.

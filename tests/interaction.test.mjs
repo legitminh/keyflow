@@ -70,17 +70,18 @@ test('automatic shortcuts enter at terminal keydown and exit once before the act
   assert.equal(handlers.events[1].cancelled, false);
 });
 
-test('static chord duration covers terminal down until all held keys release', () => {
+test('static chord duration covers its last key; a chord acts on entry', () => {
   const f = frame(), handlers = log();
   const token = create_static_token(() => handlers.events.push('action'), handlers);
   f.static_input.register(token, ['control', 'k']);
   dispatch_key_input('keydown', { key: 'Control', code: 'ControlLeft' });
   assert.equal(handlers.events.length, 0);
   dispatch_key_input('keydown', { key: 'k', code: 'KeyK' });
+  assert.deepEqual(handlers.events.map((e) => e.phase ?? e), ['enter', 'action']);
   dispatch_key_input('keyup', { key: 'k', code: 'KeyK' });
-  assert.equal(handlers.events.length, 1);
   dispatch_key_input('keyup', { key: 'Control', code: 'ControlLeft' });
-  assert.deepEqual(handlers.events.map((e) => e.phase ?? e), ['enter', 'exit', 'action']);
+  assert.deepEqual(handlers.events.map((e) => e.phase ?? e), ['enter', 'action', 'exit']);
+  assert.equal(handlers.events[2].cancelled, false);
 });
 
 for (const mode of ['automatic', 'static']) {

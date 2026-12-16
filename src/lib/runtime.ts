@@ -90,19 +90,22 @@ export function initializeKeyflow(options: KeyflowOptions = {}) {
     if (dispatch_key_input('keyup', event)) event.preventDefault();
   };
   const onVisibilityChange = () => { if (document.hidden) reset_input(); };
-  window.addEventListener('compositionstart', reset_input);
+  // Clicking a control while holding a modifier moves focus without releasing it.
+  const onReset = () => reset_input();
+  const onFocusIn = () => reset_input({ keep_held: true });
+  window.addEventListener('compositionstart', onReset);
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
-  window.addEventListener('blur', reset_input);
-  window.addEventListener('focusin', reset_input);
+  window.addEventListener('blur', onReset);
+  window.addEventListener('focusin', onFocusIn);
   document.addEventListener('visibilitychange', onVisibilityChange);
   return () => {
     cleanup_theme();
-    window.removeEventListener('compositionstart', reset_input);
+    window.removeEventListener('compositionstart', onReset);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);
-    window.removeEventListener('blur', reset_input);
-    window.removeEventListener('focusin', reset_input);
+    window.removeEventListener('blur', onReset);
+    window.removeEventListener('focusin', onFocusIn);
     document.removeEventListener('visibilitychange', onVisibilityChange);
     reset_input();
   };

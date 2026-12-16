@@ -9,6 +9,8 @@ import { reserve_input_keys } from './input.js';
 
 export interface StaticShortcutDescription {
   keys: readonly string[];
+  /** When the binding runs; see StaticFire. */
+  fire?: StaticFire;
   /** Zero-based registration order among multi-key bindings in this frame. */
   color_index?: number;
   label: string;
@@ -43,24 +45,50 @@ export function create_static_token(on_close: () => void = () => {}, handlers: I
   return new StaticToken(on_close, handlers);
 }
 
-interface Node { children: Map<string, Node>; token?: StaticInputToken; depth: number }
-const node = (depth: number): Node => ({ children: new Map(), depth });
+/**
+ * When a binding runs `on_close`: `'press'` as its last key goes down, `'release'` as it comes up, or
+ * `'hold'` never — a hold binding is a layer that is active (on_pressed_down) until one of its keys is
+ * released (on_pressed_up). Modifier chords default to `'press'`, like OS shortcuts; others to `'release'`.
+ */
+export type StaticFire = 'press' | 'release' | 'hold';
+export interface StaticBindingOptions { fire?: StaticFire }
+
+interface Node { children: Map<string, Node>; token?: StaticInputToken; fire?: 'press' | 'release'; holds: StaticInputToken[]; depth: number }
+const node = (depth: number): Node => ({ children: new Map(), holds: [], depth });
 type KeyEvent = Pick<KeyboardEvent, 'key' | 'code' | 'repeat'> & Pick<InteractionDetails, 'source' | 'original_event'>;
-export interface StaticProgress { node: object | null; depth: number; complete: boolean }
+export interface StaticProgress {
+  node: object | null;
+  depth: number;
+  complete: boolean;
+  /** Every node of the current path, root first. A display matches the longest common prefix. */
+  nodes: readonly object[];
+}
 /** Modifiers report their own keyup on macOS even while Command is held; other keys do not. */
 const modifiers = new Set(['meta', 'control', 'alt', 'shift']);
-const idle: StaticProgress = { node: null, depth: 0, complete: false };
+const idle: StaticProgress = { node: null, depth: 0, complete: false, nodes: [] };
+/**
+ * One step of the current path. Held steps (modifiers and hold layers) end when their key is released.
+ * A virtual keyboard taps its modifiers, so a virtual modifier latches until the next binding instead.
+ */
+interface Step { key: string; identity: string; node: Node; down: boolean; latched: boolean }
+interface Binding { shortcut: Shortcut; fire?: StaticFire }
 
-/** Ordered trie lookup: O(1) per event, plus O(n) store notifications to mounted displays. */
+export const default_static_fire = (keys: readonly string[]): StaticFire =>
+  keys.slice(0, -1).some((key) => modifiers.has(key)) ? 'press' : 'release';
+
+/** Ordered trie lookup: O(path length) per event, plus O(n) store notifications to mounted displays. */
 export class StaticInputManager {
   readonly progress = writable<StaticProgress>(idle);
   private root = node(0);
-  private cursor = this.root;
-  private bindings = new Map<StaticInputToken, Shortcut>();
-  private pressed = new Map<string, string>();
+  private path: Step[] = [];
+  /** Modifiers held outside the path: they keep chords like ⇧⌘Z from matching ⌘Z. */
+  private stray = new Map<string, string>();
+  private bindings = new Map<StaticInputToken, Binding>();
   private platform: ShortcutPlatform = detect_shortcut_platform();
 
   constructor(private reserve: (owner: object, keys: readonly string[]) => void = () => {}) {}
+
+  private get cursor() { return this.path.length ? this.path[this.path.length - 1].node : this.root; }
 
   validate_platform(platform: ShortcutPlatform) {
     this.rebuild(this.bindings, platform, false);
@@ -82,10 +110,10 @@ export class StaticInputManager {
     this.platform = platform;
   }
 
-  register(token: StaticInputToken, shortcut: Shortcut): () => void {
+  register(token: StaticInputToken, shortcut: Shortcut, options: StaticBindingOptions = {}): () => void {
     if (this.bindings.has(token)) throw new RangeError('Static token is already registered');
     const snapshot = typeof shortcut === 'string' ? shortcut : [...shortcut];
-    const next = new Map(this.bindings).set(token, snapshot);
+    const next = new Map(this.bindings).set(token, { shortcut: snapshot, fire: options.fire });
     this.rebuild(next, this.platform);
     this.bindings = next;
     return () => {
@@ -101,12 +129,13 @@ export class StaticInputManager {
   }
 
   /** Registration/configuration work is linear in the total number of bound key presses. */
-  private rebuild(bindings: Map<StaticInputToken, Shortcut>, platform: ShortcutPlatform, commit = true) {
+  private rebuild(bindings: Map<StaticInputToken, Binding>, platform: ShortcutPlatform, commit = true) {
     const root = node(0);
     const prepared = new Map<StaticInputToken, { keys: string[]; description: StaticShortcutDescription }>();
     let color_index = 0;
-    for (const [token, shortcut] of bindings) {
+    for (const [token, { shortcut, fire: requested }] of bindings) {
       const keys = parse_shortcut(shortcut, platform);
+      const fire = requested ?? default_static_fire(keys);
       let cursor = root;
       const nodes: object[] = [];
       for (const key of keys) {
@@ -116,74 +145,169 @@ export class StaticInputManager {
         cursor = child;
         nodes.push(cursor);
       }
-      if (cursor.token) throw new RangeError(`Duplicate static shortcut: ${shortcut}`);
-      if (cursor.children.size) throw new RangeError(`Static shortcut is a prefix of an existing binding: ${shortcut}`);
-      cursor.token = token;
+      if (cursor.token || (fire !== 'hold' && cursor.holds.length)) throw new RangeError(`Duplicate static shortcut: ${shortcut}`);
+      if (fire === 'hold') cursor.holds.push(token);
+      else {
+        if (cursor.children.size) throw new RangeError(`Static shortcut is a prefix of an existing binding: ${shortcut}`);
+        cursor.token = token;
+        cursor.fire = fire;
+      }
       const labels = keys.map((key) => shortcut_key_label(key, platform));
-      prepared.set(token, { keys, description: { keys, color_index: keys.length > 1 ? color_index++ : undefined, labels, label: labels.join(''), nodes } });
+      prepared.set(token, { keys, description: { keys, fire, color_index: keys.length > 1 ? color_index++ : undefined, labels, label: labels.join(''), nodes } });
     }
     if (!commit) return;
-    this.reset();
     this.root = root;
-    this.cursor = root;
+    this.remap();
     for (const [token, { keys, description }] of prepared) {
       token.description.set(description);
       this.reserve(token, keys);
     }
   }
 
-  reset = (reason: InteractionExitReason = 'reset', original_event?: Event) => {
-    const token = this.cursor.token;
-    this.pressed.clear();
-    this.cursor = this.root;
-    this.progress.set(idle);
-    if (token) input_token_interaction(token).exit('press', reason, original_event);
+  /** Keep the held path across registration changes, so layers can mount and unmount while held. */
+  private remap() {
+    const previous = this.path;
+    const kept: Step[] = [];
+    let cursor = this.root;
+    for (const step of previous) {
+      const next = cursor.children.get(step.key);
+      if (!next || next.token !== step.node.token) break;
+      kept.push({ ...step, node: next });
+      cursor = next;
+    }
+    this.path = kept;
+    this.publish();
+    for (const step of previous.slice(kept.length).reverse()) this.exit(step.node, 'reset');
+    // A hold binding mounted while its keys are held starts held.
+    for (const [index, step] of kept.entries()) {
+      for (const hold of step.node.holds) {
+        if (!previous[index].node.holds.includes(hold)) input_token_interaction(hold).enter({ source: 'keyboard', key: step.key });
+      }
+    }
+  }
+
+  /**
+   * Clear pending input. `keep_held` keeps the layers whose keys are still held, for focus changes
+   * that do not release keys (clicking a control while holding a modifier).
+   */
+  reset = (reason: InteractionExitReason = 'reset', original_event?: Event, keep_held = false) => {
+    if (!keep_held) this.stray.clear();
+    this.truncate(keep_held ? this.layer_length() : 0, reason, original_event);
   };
 
   private publish() {
-    this.progress.set({ node: this.cursor, depth: this.cursor.depth, complete: !!this.cursor.token });
+    const cursor = this.cursor;
+    this.progress.set(this.path.length
+      ? { node: cursor, depth: cursor.depth, complete: !!cursor.token || cursor.holds.length > 0, nodes: this.path.map((step) => step.node) }
+      : idle);
   }
 
-  private finish(event: KeyEvent) {
-    const token = this.cursor.token;
-    this.reset('completed', event.original_event);
-    if (token) {
-      flash_input_token(token);
-      token.on_close();
+  private held(step: Step) { return (modifiers.has(step.key) && !step.latched) || step.node.holds.length > 0; }
+
+  /** Length of the path up to and including the deepest held layer. */
+  private layer_length(before = this.path.length) {
+    for (let index = before - 1; index >= 0; index--) {
+      if (this.path[index].down && this.held(this.path[index])) return index + 1;
     }
+    return 0;
+  }
+
+  private exit(target: Node, reason: InteractionExitReason, original_event?: Event) {
+    const { token, fire, holds } = target;
+    if (token) {
+      const ended = input_token_interaction(token).exit('press', reason, original_event);
+      if (ended && reason === 'completed' && fire === 'release') {
+        flash_input_token(token);
+        token.on_close();
+      }
+    }
+    for (const hold of holds) input_token_interaction(hold).exit('press', reason, original_event);
+  }
+
+  /** Remove steps from `length` on, innermost first. The path changes before any callback runs. */
+  private truncate(length: number, reason: InteractionExitReason, original_event?: Event) {
+    const removed = this.path.slice(length).reverse();
+    if (!removed.length) return;
+    this.path = this.path.slice(0, length);
+    this.publish();
+    for (const step of removed) this.exit(step.node, reason, original_event);
+  }
+
+  private release(index: number, event: KeyEvent) {
+    const step = this.path[index];
+    step.down = false;
+    // The last key of a binding returns to the innermost layer still held, so ⌘C can repeat.
+    if (step.node.token) this.truncate(this.layer_length(index), 'completed', event.original_event);
+    else if (this.held(step)) this.truncate(index, 'completed', event.original_event);
+  }
+
+  /** macOS never sends the keyup of a key released while Command is held. */
+  private release_swallowed(event: KeyEvent) {
+    const command = this.path.findIndex((step) => step.down && step.key === 'meta');
+    for (let index = this.path.length - 1; index > command; index--) {
+      const step = this.path[index];
+      if (step?.down && !modifiers.has(step.key)) this.release(index, event);
+    }
+  }
+
+  private command_held(event: KeyEvent) {
+    return this.platform === 'mac' && event.source !== 'virtual' && this.path.some((step) => step.down && step.key === 'meta');
+  }
+
+  /** An unmatched modifier blocks chords; Shift alone still allows capitals in plain sequences. */
+  private blocked(key: string) {
+    for (const stray of this.stray.values()) {
+      if (stray !== 'shift' || modifiers.has(key) || this.path.some((step) => modifiers.has(step.key))) return true;
+    }
+    return false;
   }
 
   keydown(event: KeyEvent): boolean {
     const key = normalize_event_key(event.key);
     const identity = event.code || key;
-    if (event.repeat || this.pressed.has(identity)) return this.pressed.has(identity);
-    let next = this.cursor.children.get(key);
-    if (!next) {
-      this.reset();
-      next = this.root.children.get(key);
+    if (event.repeat) return this.path.some((step) => step.down && step.identity === identity);
+    if (!modifiers.has(key) && this.command_held(event)) this.release_swallowed(event);
+    if (this.path.some((step) => step.down && step.identity === identity)) return true;
+    if (this.stray.has(identity)) return false;
+    let next = this.blocked(key) ? undefined : this.cursor.children.get(key);
+    if (!next && !this.blocked(key)) {
+      // A mismatch drops chain progress but keeps held layers; unbound keys pass through to the page.
+      this.truncate(this.layer_length(), 'reset', event.original_event);
+      next = this.cursor.children.get(key);
     }
-    if (!next) return false;
-    this.pressed.set(identity, key);
-    this.cursor = next;
+    if (!next) {
+      if (modifiers.has(key)) this.stray.set(identity, key);
+      return false;
+    }
+    this.path = [...this.path, { key, identity, node: next, down: true, latched: event.source === 'virtual' }];
     this.publish();
-    if (this.cursor.token) input_token_interaction(this.cursor.token).enter({
-      source: event.source ?? 'keyboard', key: event.key, code: event.code, original_event: event.original_event
-    });
+    const details = { source: event.source ?? 'keyboard', key: event.key, code: event.code, original_event: event.original_event } as const;
+    for (const hold of next.holds) input_token_interaction(hold).enter(details);
+    const token = next.token;
+    if (token) {
+      input_token_interaction(token).enter(details);
+      if (next.fire === 'press' && this.cursor === next) {
+        flash_input_token(token);
+        token.on_close();
+      }
+    }
     return true;
   }
 
   keyup(event: KeyEvent): boolean {
     const key = normalize_event_key(event.key);
-    let released = this.pressed.delete(event.code || key);
-    // macOS never sends the keyup of a key released while Command is held, so releasing Command
-    // releases those keys too. Otherwise ⌘ chords would wait forever for a key that is already up.
-    if (this.platform === 'mac' && key === 'meta' && event.source !== 'virtual') {
-      for (const [identity, held] of this.pressed) {
-        if (!modifiers.has(held)) released = this.pressed.delete(identity);
-      }
+    const identity = event.code || key;
+    if (this.stray.delete(identity)) return false;
+    let released = false;
+    // Releasing Command releases the keys held with it, whose own keyup never arrives on macOS.
+    if (key === 'meta' && this.command_held(event)) {
+      const before = this.path.length;
+      this.release_swallowed(event);
+      released = this.path.length !== before;
     }
-    if (!released) return false;
-    if (!this.pressed.size && this.cursor.token) this.finish(event);
+    const index = this.path.findIndex((step) => step.down && step.identity === identity);
+    if (index < 0) return released;
+    this.release(index, event);
     return true;
   }
 }

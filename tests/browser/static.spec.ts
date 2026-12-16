@@ -26,12 +26,16 @@ for (const platform of ['mac', 'windows', 'linux']) {
     await page.goto(`/static?platform=${platform}`);
     const primary = page.getByRole('button', { name: /primary: 0/ });
     await expect(primary.locator('.pending_route')).toHaveText(platform === 'mac' ? '⌘k' : 'ctrlk');
-    await page.keyboard.down(platform === 'mac' ? 'Meta' : 'Control');
+    const modifier = platform === 'mac' ? 'Meta' : 'Control';
+    await page.keyboard.down(modifier);
+    await expect(primary.locator('.enter_route')).toHaveText(platform === 'mac' ? '⌘' : 'ctrl');
     await page.keyboard.down('k');
-    await page.keyboard.up('k');
-    await expect(primary.locator('.enter_route')).toHaveText(platform === 'mac' ? '⌘k' : 'ctrlk');
-    await page.keyboard.up(platform === 'mac' ? 'Meta' : 'Control');
     await expect(page.getByRole('button', { name: /primary: 1/ })).toBeVisible();
+    await page.keyboard.up('k');
+    await page.keyboard.press('k'); // The layer is still held, so the chord repeats.
+    await expect(page.getByRole('button', { name: /primary: 2/ }).locator('.enter_route')).toHaveText(platform === 'mac' ? '⌘' : 'ctrl');
+    await page.keyboard.up(modifier);
+    await expect(page.getByRole('button', { name: /primary: 2/ }).locator('.enter_route')).toHaveCount(0);
   });
 }
 
@@ -148,3 +152,33 @@ test('positional controls enter and leave the automatic pool without changing a 
   await page.keyboard.type(await far.locator('.pending_route').innerText());
   await expect(page.getByRole('button', { name: /far: 2/ })).toBeVisible();
 });
+
+for (const platform of ['mac', 'windows']) {
+  test(`a hold layer reveals its shortcuts while held and expires on release on ${platform}`, async ({ page }) => {
+    await page.goto(`/static?platform=${platform}`);
+    const modifier = platform === 'mac' ? 'Meta' : 'Control';
+    const sheet = page.getByRole('region', { name: 'held shortcuts' });
+    await expect(sheet).toHaveCount(0);
+    await page.keyboard.down(modifier);
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('button', { name: /copy: 0/ }).locator('.pending_route')).toHaveText('c');
+    await page.keyboard.press('c'); await page.keyboard.press('c');
+    await expect(sheet.getByRole('button', { name: /copy: 2/ })).toBeVisible();
+    await page.keyboard.down('Shift');
+    await expect(page.getByText('layer: ' + (platform === 'mac' ? '⌘⇧' : 'ctrl⇧'))).toBeVisible();
+    await page.keyboard.press('c');
+    await expect(sheet.getByRole('button', { name: /copy all: 1/ })).toBeVisible();
+    await page.keyboard.up('Shift');
+    await page.mouse.wheel(0, 200); // Scrolling does not end the layer.
+    await page.keyboard.press('c');
+    await expect(sheet.getByRole('button', { name: /copy: 3/ })).toBeVisible();
+    // Nor does clicking inside it. A macOS host turns Control-click into a right click.
+    const clicks = modifier === 'Control' && process.platform === 'darwin' ? 0 : 1;
+    if (clicks) await sheet.getByRole('button', { name: /copy: 3/ }).click();
+    await expect(sheet.getByRole('button', { name: `copy: ${3 + clicks}` })).toBeVisible();
+    await page.keyboard.up(modifier);
+    await expect(sheet).toHaveCount(0);
+    await page.keyboard.press('c');
+    await expect(page.getByText(`copies: ${3 + clicks}`)).toBeVisible();
+  });
+}

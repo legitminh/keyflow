@@ -4,15 +4,18 @@
   import { glide as glideAction } from '../actions/glide.js';
   import type { GlideProps } from '../glide.js';
   import type { Snippet } from 'svelte';
-  import type { Shortcut } from '../shortcuts.js';
-  import { create_static_token, type StaticInputToken } from '../stores/static-input.js';
+  import { shortcut_parts, type Shortcut } from '../shortcuts.js';
+  import { create_static_token, type StaticFire, type StaticInputToken } from '../stores/static-input.js';
 
   import { active_input_frame } from '../input-frames.js';
-  import { get_input_frame } from '../input-frame-context.js';
+  import { get_input_frame, get_static_prefix } from '../input-frame-context.js';
   const frame = get_input_frame();
+  const prefix = get_static_prefix();
   const { static_input } = frame;
-  let { keys, on_close = () => {}, disabled = false, registered = true, on_enter, on_exit, on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, glide = false, terminal = false, children, myToken = $bindable() }: {
+  let { keys, fire, on_close = () => {}, disabled = false, registered = true, on_enter, on_exit, on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, glide = false, terminal = false, children, myToken = $bindable() }: {
     keys: Shortcut; on_close?: () => void; disabled?: boolean; registered?: boolean; children?: Snippet; myToken?: StaticInputToken;
+    /** When on_close runs; defaults to 'press' for modifier chords and 'release' otherwise. */
+    fire?: StaticFire;
   } & InteractionHandlers & GlideProps = $props();
   const token = create_static_token(() => on_close());
   token.on_enter = (event) => on_enter?.(event);
@@ -25,7 +28,10 @@
   const descriptionId = $props.id();
   $effect(() => {
     myToken = token;
-    if (!disabled && registered) return static_input.register(token, keys);
+    // Inside a HoldLayer, keys are relative to the layer's held keys.
+    const layer = prefix();
+    const bound = layer.length ? [...layer, ...shortcut_parts(keys)] : keys;
+    if (!disabled && registered) return static_input.register(token, bound, { fire });
   });
 </script>
 

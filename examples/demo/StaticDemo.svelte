@@ -1,6 +1,6 @@
 <script lang="ts">
   import {
-    Keyflow, Document, LineText, Button, StaticButton, StaticInteractable,
+    Keyflow, Document, LineText, Button, StaticButton, StaticInteractable, HoldLayer, format_shortcut, input_platform,
     key_presets, type ShortcutPlatform
   } from '../../src/lib/index.js';
   import '../../src/lib/styles.css';
@@ -17,6 +17,9 @@
   let dynamic = $state(0);
   let dynamicKey = $state('e');
   let showDynamic = $state(true);
+  let copies = $state(0);
+  let copiesAll = $state(0);
+  let layer = $state('');
 </script>
 
 <Keyflow options={{ keys: key_presets.letters, platform }}>
@@ -29,6 +32,20 @@
     <LineText><StaticButton keys={['shift', 'j']} on_close={() => shifted++}>shifted: {shifted}</StaticButton></LineText>
     <LineText><StaticButton keys={['esc', 'x']} on_close={() => escapeSequence++}>escape sequence: {escapeSequence}</StaticButton></LineText>
     <LineText><StaticInteractable keys="z" on_close={() => custom++}>custom: {custom}</StaticInteractable></LineText>
+    <LineText>hold ctrl (⌘ on macOS) to see its shortcuts. copies: {copies}</LineText>
+    <HoldLayer keys="mod" on_pressed_down={() => layer = format_shortcut('mod', $input_platform)} on_pressed_up={() => layer = ''}>
+      {#snippet children(held)}
+        {#if held}
+          <section aria-label="held shortcuts">
+            <LineText>layer: {layer}</LineText>
+            <LineText><StaticButton keys="c" on_close={() => copies++}>copy: {copies}</StaticButton></LineText>
+            <HoldLayer keys="shift" on_pressed_down={() => layer = layer + '⇧'} on_pressed_up={() => layer = layer.replace('⇧', '')}>
+              <LineText><StaticButton keys="c" on_close={() => copiesAll++}>copy all: {copiesAll}</StaticButton></LineText>
+            </HoldLayer>
+          </section>
+        {/if}
+      {/snippet}
+    </HoldLayer>
     <LineText><label>Type here <input aria-label="Static example input" /></label></LineText>
     <LineText>
       <button type="button" onclick={() => dynamicKey = dynamicKey === 'e' ? 'g' : 'e'}>Change static key</button>

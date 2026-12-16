@@ -35,16 +35,23 @@ export function normalize_event_key(key: string): string {
   return aliases[lower] ?? lower;
 }
 
-/** Strings are character sequences (or one named key); arrays specify named-key sequences. */
-export function parse_shortcut(shortcut: Shortcut, platform = detect_shortcut_platform()): string[] {
-  const isNamed = (key: string) => namedKeys.has(normalize_event_key(key)) || ['ctrl', 'mod', 'primary'].includes(key);
-  const parts = typeof shortcut === 'string'
+const portable = ['ctrl', 'mod', 'primary'];
+const isNamed = (key: string) => namedKeys.has(normalize_event_key(key)) || portable.includes(key);
+
+/** The unparsed steps of a shortcut: a string is one named key or a sequence of characters. */
+export function shortcut_parts(shortcut: Shortcut): string[] {
+  return typeof shortcut === 'string'
     ? isNamed(shortcut.toLowerCase()) ? [shortcut] : Array.from(shortcut)
     : [...shortcut];
+}
+
+/** Strings are character sequences (or one named key); arrays specify named-key sequences. */
+export function parse_shortcut(shortcut: Shortcut, platform = detect_shortcut_platform()): string[] {
+  const parts = shortcut_parts(shortcut);
   if (!parts.length) throw new RangeError('A static shortcut needs at least one key');
   return parts.map((part) => {
     const lower = part === ' ' ? 'space' : part.trim().toLowerCase();
-    const key = ['ctrl', 'mod', 'primary'].includes(lower)
+    const key = portable.includes(lower)
       ? platform === 'mac' ? 'meta' : 'control'
       : normalize_event_key(lower);
     if (!key || (key.length !== 1 && !namedKeys.has(key))) {

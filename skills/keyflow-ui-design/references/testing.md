@@ -19,6 +19,7 @@ Use a desktop browser with a fresh profile (or clear `localStorage` for the site
 11. **Touch default.** Open the site on an iPad or iPhone (or device emulation with touch): keypaths are hidden. Toggle them on, reload, and they stay on.
 12. **Box size extremes.** At the smallest and largest box size, nothing overlaps, nothing scrolls horizontally, and every keypath is still visible.
 13. **Searchable collections.** `/` enters the search box, unaccented typing finds accented titles, the count updates, Enter opens the first match, Escape leaves the box with the query kept, tags toggle by keypath, and a query with no match says so.
+14. **Modifier shortcuts.** Hold ⌘ (Ctrl on Windows/Linux): a sheet lists that layer's chords. Press two of them in a row without releasing, add Shift for a nested chord, scroll with the wheel, then release: every chord ran once per press and the sheet is gone. Repeat for every leading modifier the app binds.
 
 ## Playwright specs
 
@@ -115,6 +116,21 @@ test('theme, box size and keypath choice survive reload and a new window', async
   await next.goto('/');
   expect(await next.evaluate(() => localStorage.getItem('my-app:theme_id'))).toBe(saved.theme);
   await expect(next.locator('.route')).toHaveCount(0);
+});
+
+test('modifier shortcuts are discoverable by holding the modifier', async ({ page }) => {
+  await page.goto('/');
+  const mod = process.platform === 'darwin' ? 'Meta' : 'Control'; // must match the app's resolved platform
+  const sheet = page.getByRole('region', { name: 'shortcuts' });
+  await expect(sheet).toHaveCount(0);
+  await page.keyboard.down(mod);
+  await expect(sheet).toBeVisible();
+  const chords = await sheet.locator('.pending_route').allInnerTexts();
+  expect(chords.length).toBeGreaterThan(0);
+  await page.mouse.wheel(0, 200);           // scrolling keeps the layer
+  await expect(sheet).toBeVisible();
+  await page.keyboard.up(mod);
+  await expect(sheet).toHaveCount(0);
 });
 
 test('no page scrolls horizontally at the smallest and largest box size', async ({ page }) => {

@@ -1,6 +1,6 @@
 ---
 name: keyflow-ui-design
-description: UI design guidelines for keyboard-first websites built with Keyflow (@legitminh/keyflow, Svelte 5). Use when designing, building, reviewing or testing any Keyflow page or app: keypath (shortcut label) defaults per device, which button component to use, menus and submenus as stacked pages, searchable collections (search box, tags and a results list), Back/return paths, persistent theme and box-size settings, and verifying that a site is fully keyboard navigable.
+description: UI design guidelines for keyboard-first websites built with Keyflow (@legitminh/keyflow, Svelte 5). Use when designing, building, reviewing or testing any Keyflow page or app: keypath (shortcut label) defaults per device, which button component to use, modifier shortcuts (⌘/Ctrl chords, hold layers, entry/exit/hold effects, shortcut sheets shown while a modifier is held), menus and submenus as stacked pages, searchable collections (search box, tags and a results list), Back/return paths, persistent theme and box-size settings, and verifying that a site is fully keyboard navigable.
 ---
 
 # Keyflow UI design
@@ -79,7 +79,9 @@ Use **`Button`** (no `priority` prop) as the default for every action. Its short
 | Any normal action (default) | `Button` |
 | Custom clickable content, no label drawn | `Interactable` |
 | Fixed order regardless of page position | `Button priority={n}` (lower first) |
-| A shortcut that must never change (search, save, global nav) | `StaticButton keys={['ctrl','k']}` |
+| A shortcut that must never change (search, save, global nav) | `StaticButton keys={['mod','k']}` |
+| A modifier shortcut (copy, undo, redo) | `StaticButton` inside a `HoldLayer keys="mod"` (section 2a) |
+| Something active only while keys are held (pan, peek, quick look) | `HoldLayer` or `StaticInteractable fire="hold"` |
 | Shortcut label only on hover/focus (dense toolbars, desktop only) | `HoverButton` |
 | Links | `Link` |
 
@@ -94,8 +96,51 @@ Rules:
 
 ```svelte
 <Button on_close={save}>save</Button>
-<StaticButton keys={['ctrl', 'k']} on_close={openSearch}>search</StaticButton>
+<StaticButton keys={['mod', 'k']} on_close={openSearch}>search</StaticButton>
 ```
+
+## 2a. Modifier shortcuts and hold layers
+
+Needs Keyflow 0.28.0 or later. Earlier versions ran chords on full release and had no `HoldLayer`.
+
+Write modifier shortcuts with **`mod`** (also `ctrl`/`primary`): ⌘ on macOS, Control on Windows and Linux, so ⌘C and Ctrl+C are the same binding. Use literal `command`, `control`, `alt`/`option` only when the key must differ from the OS convention. Never write "Ctrl" or "⌘" into labels by hand; use `format_shortcut(keys, $input_platform)`.
+
+A binding has one of four effects. Pick it on purpose:
+
+| Effect | Runs | Bind with | Use for |
+| --- | --- | --- | --- |
+| entry | as the last key goes down | `fire="press"` (chord default) | modifier chords: copy, save, undo |
+| exit | as the last key comes up | `fire="release"` (sequence default) | plain sequences, actions that show a pending state first |
+| chain | never; only advances the sequence | keys before the last | `"gg"`, `['esc', 'x']` |
+| expiring | from entry until a key is released | `fire="hold"` / `HoldLayer` | modifier layers, peek, pan while held |
+
+Holding a modifier enters a layer. Inside it chords repeat without letting go (⌘C ⌘V), further modifiers nest in order (`mod` then `shift` then `z`), and unbound keys, scrolling and clicks pass through. Releasing the modifier expires the layer. Group each modifier's shortcuts in a `HoldLayer` so the bindings and their discovery live together:
+
+```svelte
+<HoldLayer keys="mod">
+  {#snippet children(held)}
+    {#if held}
+      <section aria-label="shortcuts">             <!-- the shortcut sheet: shown only while held -->
+        <LineText><StaticButton keys="c" on_close={copy}>copy</StaticButton></LineText>
+        <LineText><StaticButton keys="v" on_close={paste}>paste</StaticButton></LineText>
+        <HoldLayer keys="shift">
+          <LineText><StaticButton keys="z" on_close={redo}>redo</StaticButton></LineText>
+        </HoldLayer>
+      </section>
+    {/if}
+  {/snippet}
+</HoldLayer>
+```
+
+Rules:
+
+- **Every modifier shortcut is discoverable.** Holding its first modifier (⌘/Ctrl, ⌥, ⇧ when it leads) shows a sheet listing every chord in that layer with its keypath, and releasing hides it. A shortcut a user can only find in documentation is not done.
+- Keep the sheet near where the eye already is (an overlay at the top of the viewport or beside the focused area), not at the end of a long page. It must not move or resize the page underneath.
+- Mention the layer once on screen, e.g. `hold ⌘ for shortcuts` (from `format_shortcut('mod', $input_platform)`), and hide that hint on touch devices with the keypaths.
+- Mount the chords themselves outside `{#if held}` when users will press them fast from memory; put only the sheet inside. Mounting inside is fine for rarely used chords.
+- Do not bind chords the browser or OS keeps (⌘Q, ⌘W, ⌘T, ⌘N, Ctrl+Tab). They never reach the page.
+- Order matters: `['mod', 'shift', 'z']` is ⌘ then ⇧. Bind the order people press (⌘ first). An unbound or out-of-order modifier blocks a layer's chords, so ⇧⌘Z never runs ⌘Z.
+- Use `on_pressed_down` / `on_pressed_up` for expiring effects; check `event.cancelled` for a layer ended by blur or a frame change.
 
 ## 3. Menus are pages
 
@@ -308,5 +353,6 @@ Run the checklist in [references/testing.md](references/testing.md) before calli
 4. Menus are full-width, scroll vertically, block the page underneath, and have no horizontal overflow.
 5. Desktop shows keypaths and a touch emulation hides them, until the user toggles.
 6. Theme, box size and keypath choice survive a reload and a new browser context with the same storage.
+7. Holding each modifier used in a chord shows its shortcut sheet; each listed chord works while held, repeats without releasing, and the sheet is gone after release.
 
 Automate these with Playwright; [references/testing.md](references/testing.md) has ready-to-adapt specs.

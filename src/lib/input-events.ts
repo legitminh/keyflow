@@ -30,9 +30,10 @@ export function set_input_frame_handler(frame: InputFrameController, handler: Fr
 }
 export const has_input_frame_handler = () => frameHandlers.has(get_active_input_frame());
 
-export function reset_input() {
+/** Clear pending input. `keep_held` keeps static layers whose keys are still held down. */
+export function reset_input(options: { keep_held?: boolean } = {}) {
   cancel_key_interactions();
-  get_active_input_frame().static_input.reset();
+  get_active_input_frame().static_input.reset('reset', undefined, options.keep_held);
   reset_key_strokes();
 }
 

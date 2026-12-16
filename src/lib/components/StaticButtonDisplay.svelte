@@ -17,11 +17,18 @@
   const empty = readable(empty_static_description);
   const progress = static_input.progress;
   let description = $derived(token?.description ?? empty);
-  let matched = $derived($progress.depth > 0 && $description.nodes[$progress.depth - 1] === $progress.node);
-  let count = $derived(matched ? $progress.depth : 0);
+  // Trie nodes are unique per path, so the deepest shared node gives the common prefix.
+  let count = $derived.by(() => {
+    for (let depth = Math.min($progress.depth, $description.nodes.length); depth > 0; depth--) {
+      if ($description.nodes[depth - 1] === $progress.nodes[depth - 1]) return depth;
+    }
+    return 0;
+  });
+  let matched = $derived(count > 0);
   let entered = $derived($description.labels.slice(0, count).join(''));
   let pending = $derived($active_input_frame === frame ? $description.labels.slice(count).join('') : '');
-  let complete = $derived(matched && $progress.complete && count === $description.labels.length);
+  // A hold binding stays complete while deeper keys of its layer are pressed.
+  let complete = $derived(matched && count === $description.labels.length && ($description.fire === 'hold' || $progress.complete));
   // Recomputed from the cached description, never by scanning other controls.
   let hue = $derived($description.keys.length ? shortcut_color_hue($description.keys, $description.color_index) : undefined);
 </script>

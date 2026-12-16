@@ -9,8 +9,12 @@ export { default as InteractablePositional } from './components/InteractablePosi
 export { default as StaticInteractable } from './components/StaticInteractable.svelte';
 export { default as StaticButton } from './components/StaticButton.svelte';
 export { default as StaticButtonDisplay } from './components/StaticButtonDisplay.svelte';
-export { key_symbols, format_shortcut, detect_shortcut_platform, type Shortcut, type ShortcutPlatform } from './shortcuts.js';
-export { create_static_token, type StaticInputToken } from './stores/static-input.js';
+export { default as HoldLayer } from './components/HoldLayer.svelte';
+export { key_symbols, format_shortcut, parse_shortcut, shortcut_parts, detect_shortcut_platform, type Shortcut, type ShortcutPlatform } from './shortcuts.js';
+export {
+  create_static_token, default_static_fire, type StaticInputToken, type StaticFire, type StaticBindingOptions,
+  type StaticShortcutDescription, type StaticProgress
+} from './stores/static-input.js';
 export { default as ThemeToggle } from './components/ThemeToggle.svelte';
 export { default as KeypathToggle } from './components/KeypathToggle.svelte';
 export { keypath_visibility, detect_keypath_visible, keypath_fit } from './stores/keypath.svelte.js';
@@ -75,6 +79,7 @@ export {
 export { default as InputFrame } from './components/InputFrame.svelte';
 export {
   create_input_frame, root_input_frame, active_input_frame, get_active_input_frame, input_frame_manager,
+  input_platform, get_input_platform,
   type InputFrameController
 } from './input-frames.js';
 export { get_input_frame } from './input-frame-context.js';

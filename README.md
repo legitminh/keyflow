@@ -42,6 +42,10 @@ pnpm demo
 
 The standalone Vite demo is in `examples/demo`. The default `/` (also `/stack`) provides tablet-sized flick keys and a keyboard-selection frame menu above a persistent half-screen dock. `/frames` adds keyboard customization examples. `/flow` retains shortcut controls, text input, themes, zoom, native scrolling, and anchor navigation.
 
+## Agent skills
+
+`skills/keyflow-ui-design` holds the design rules for Keyflow apps (keypaths, menus as pages, settings, modifier shortcuts and hold layers). `skills/keyflow-compliance` audits a consuming project against them: configuration, keyboard navigability, and modifier shortcuts that are portable across OSes and discoverable by holding the modifier. Copy or link either folder into a project's `.claude/skills/`.
+
 ## Develop alongside an app
 
 For rapid iteration, run `pnpm dev:package` in this repository and link Keyflow into the consuming app once. Package output then rebuilds as you edit; no release or version bump is needed. For shared builds, pin a Git commit. See the [local development workflow](docs/development.md) for the exact commands and how to switch back to a pinned dependency.
@@ -298,11 +302,27 @@ Practices:
 
 A character string such as `"ab"` means press a then b. Use an array to include named keys, such as `['ctrl', 'k']`, `['shift', 'a']`, or `['esc', 'a']`. A recognized single name such as `"esc"` or `"shift"` binds that key alone; to spell a word that is also a key name, use individual character array entries. A literal `+` is an ordinary character key, never a sequence separator.
 
-All keys follow the same rules: keydown order defines the sequence, keys may overlap or be released between presses, and the action runs once every participating key has been released. On macOS, releasing Command also releases the other non-modifier keys held with it, because the system never reports their release; `⌘s` runs when Command comes up. Sequences have no timeout. Repeated presses such as `"aab"` work; keyboard auto-repeat does not advance the sequence. Letter matching and displayed letters are always lowercase: `a` and `A` identify the same key. Displays concatenate their key symbols directly, such as `ab`, `⌘k`, or `⇧a`.
+Keydown order defines the sequence. Ordinary keys are *chain* steps: they may overlap or be released between presses, and a sequence such as `"ab"` runs as its last key is released. Modifiers (`ctrl`/`mod`, `command`, `control`, `alt`/`option`, `shift`) are *held* steps: holding one enters a layer that lasts until it is released. A chord such as `['mod', 'c']` runs as `c` goes down, like an OS shortcut, and repeats while the modifier stays held (`⌘C ⌘V ⌘C` without letting go). Modifiers layer in order: `['mod', 'shift', 'z']` means hold `mod`, then Shift, then press z; releasing Shift returns to the `mod` layer. Releasing a modifier ends its layer and every layer inside it, so a modifier tapped and released no longer prefixes the next key. While a layer is held, unbound keys, scrolling and clicks pass through without ending it; a modifier pressed out of order (Shift before `mod`) or not in any binding keeps the layer's chords from matching, so ⇧⌘Z never runs ⌘Z. Sequences have no timeout.
+
+Set `fire` to choose when `on_close` runs: `'press'` (entry), `'release'` (exit), or `'hold'` (an expiring binding with entry and exit effects through `on_pressed_down` / `on_pressed_up`, and no `on_close` from keys). Chords default to `'press'`, everything else to `'release'`. `HoldLayer` is the component for hold bindings: it renders its children with the held state, and static controls inside are bound under its keys. See [hold layers](docs/hold-layers.md).
+
+```svelte
+<HoldLayer keys="mod">
+  {#snippet children(held)}
+    <StaticButton keys="c" on_close={copy}>copy</StaticButton>          <!-- ⌘C / Ctrl+C -->
+    <HoldLayer keys="shift">
+      <StaticButton keys="z" on_close={redo}>redo</StaticButton>        <!-- ⌘⇧Z / Ctrl+⇧Z -->
+    </HoldLayer>
+    {#if held}<ShortcutSheet />{/if}                                     <!-- shown only while held -->
+  {/snippet}
+</HoldLayer>
+```
+
+On macOS, the system never reports the release of keys pressed while Command is held, so Keyflow releases them when the next key goes down or Command comes up. A virtual keyboard taps its modifiers, so a virtual modifier latches until the next binding instead of forming a layer. Repeated presses such as `"aab"` work; keyboard auto-repeat does not advance the sequence. Letter matching and displayed letters are always lowercase: `a` and `A` identify the same key. Displays concatenate their key symbols directly, such as `ab`, `⌘k`, or `⇧a`.
 
 ### Conflicts and automatic assignment
 
-Static bindings must be unique and prefix-free within their InputFrame; different frames may reuse the same bindings. If `"a"` is bound, adding `"ab"` throws `RangeError`; adding `"a"` when `"ab"` exists also throws. The same applies to every key: `"esc"` conflicts with `['esc', 'a']`, and `"shift"` conflicts with `['shift', 'a']`. Siblings such as `"ab"` and `"ac"` are valid. OS aliases are resolved before checking conflicts. Rejected registrations leave existing bindings and reservations intact.
+Static bindings must be unique and prefix-free within their InputFrame; different frames may reuse the same bindings. Hold bindings are the exception: a hold may prefix other bindings (`HoldLayer keys="mod"` and `['mod', 'c']`), and several holds may share keys, but nothing may share a node with an `on_close` binding. If `"a"` is bound, adding `"ab"` throws `RangeError`; adding `"a"` when `"ab"` exists also throws. The same applies to every key: `"esc"` conflicts with `['esc', 'a']`, and `"shift"` conflicts with `['shift', 'a']`. Siblings such as `"ab"` and `"ac"` are valid. OS aliases are resolved before checking conflicts. Rejected registrations leave existing bindings and reservations intact.
 
 Every single-character key in a mounted static binding is reserved from its frame’s automatic alphabet. `"ab"` reserves `a` and `b`; `['ctrl', 'k']` reserves `k`. Reservations are shared: a key returns only after its last static binding changes or unmounts. `set_available_keys()` preserves mounted reservations.
 
@@ -312,7 +332,7 @@ If reservations exhaust the automatic pool, automatic controls retain pointer ac
 
 ### OS mapping and symbols
 
-`ctrl`, `mod`, and `primary` map to Command on macOS and Control on Windows/Linux. `control` means literal Control; `command`, `cmd`, and `meta` mean literal Command/Meta. OS mapping changes a key's identity and label, while input matching still treats it as an ordinary sequence step.
+`ctrl`, `mod`, and `primary` map to Command on macOS and Control on Windows/Linux. `control` means literal Control; `command`, `cmd`, and `meta` mean literal Command/Meta. OS mapping changes a key's identity and label, so `['mod', 'c']` is ⌘C on macOS and Ctrl+C elsewhere. `option` and `opt` are aliases of `alt`. `input_platform` (a store) and `get_input_platform()` give the resolved platform for labels such as "hold ⌘".
 
 | Binding | macOS label | Windows label |
 | --- | --- | --- |
@@ -330,9 +350,9 @@ The browser detects the platform. Override it with `<Keyflow options={{ platform
 
 ### Lifecycle and performance
 
-A mismatched key clears the pending static sequence and can start a new sequence. Focus changes, window blur, hidden pages, composition input, and binding changes clear pending input. Form fields and editable content keep normal typing behavior. Recognized static steps prevent browser defaults. The existing automatic Escape reset and handling of unregistered browser modifier shortcuts are preserved. Clicking a static control invokes its token only while its frame is active.
+A mismatched key clears the pending chain and can start a new sequence; inside a held layer it clears only the chain within the layer. Window blur, hidden pages, composition input and typing in form fields clear pending input and end layers. Focus changes clear pending chains but keep layers whose keys are still held, and binding changes keep the part of the path that still exists, so layers can mount controls while held. Form fields and editable content keep normal typing behavior. Recognized static steps prevent browser defaults. The existing automatic Escape reset and handling of unregistered browser modifier shortcuts are preserved. Clicking a static control invokes its token only while its frame is active.
 
-Static input uses constant-time trie transitions per event. Each visualizer checks its cached path without searching other controls. Automatic routes and indices are rebuilt only when registration, ordering, or the effective alphabet changes. Automatic queries and each display take linear time in shortcut length; rendering across displays is linear in their combined shortcut lengths.
+Static input uses trie transitions per event, linear only in the length of the held path. Each visualizer checks its cached path without searching other controls. Automatic routes and indices are rebuilt only when registration, ordering, or the effective alphabet changes. Automatic queries and each display take linear time in shortcut length; rendering across displays is linear in their combined shortcut lengths.
 
 Run `pnpm demo` and visit `/static` for static sequences, OS previews and dynamic bindings, or `/mixed` to see static and visibility-based positional controls together.
 
