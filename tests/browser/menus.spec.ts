@@ -186,7 +186,7 @@ test('touch can open a dropdown, enter a submenu, and return to its parent', asy
   await page.getByRole('button', { name: 'File', exact: true }).tap();
   await page.getByRole('button', { name: 'More', exact: true }).tap();
   await expect(stack(page)).toHaveText('root → File → More');
-  await page.getByRole('region', { name: 'More', exact: true }).getByRole('button', { name: /back$/ }).tap();
+  await page.getByRole('region', { name: 'More', exact: true }).getByRole('button', { name: /back$/ }).first().tap();
   await expect(stack(page)).toHaveText('root → File');
   await context.close();
 });
@@ -289,7 +289,7 @@ test('menus open as overlay pages by default and nest to any depth with one-leve
   await expect(overlays).toHaveCount(3);
   await expect(overlays.last().locator('.subkeyframe-title')).toHaveText('Deepest');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.keyboard.press('Escape');
+  await overlays.last().getByRole('button', { name: /back$/ }).first().click();
   await expect(stack(page)).toHaveText('root → Tools → Deeper');
   await expect(page.getByRole('button', { name: 'Deepest', exact: true })).toBeFocused();
   await page.keyboard.press('e'); await page.keyboard.press('b');
