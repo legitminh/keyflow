@@ -77,7 +77,7 @@ test('ArrowUp from the menu panel itself focuses the last control', async ({ pag
   await expect(page.getByRole('button', { name: /one$/ })).toBeFocused();
   await page.locator('.subkeyframe-panel').evaluate((node: HTMLElement) => node.focus());
   await page.keyboard.press('ArrowUp');
-  await expect(page.getByRole('button', { name: /back$/ })).toBeFocused();
+  await expect(page.getByRole('button', { name: /two$/ })).toBeFocused();
 });
 
 test('a cancelled swipe does not leak into a gesture in a nested viewport', async ({ page }) => {

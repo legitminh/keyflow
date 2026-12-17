@@ -67,6 +67,7 @@
   let restoreOnClose = true;
   const visibleItems = new SvelteSet<string | SubKeyframeItem>();
   let parentScroll: { node: HTMLElement; top: number; left: number } | undefined;
+  let menuOverflows = $state(false);
   const active = $derived($active_input_frame === frame);
   const handlers = () => ({ on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, on_enter, on_exit });
   const entry = create_static_token(() => { void enter(); });
@@ -176,6 +177,7 @@
       const height = available;
       const next = `${Math.floor(height)}px`;
       if (panel.style.maxHeight !== next) panel.style.maxHeight = next;
+      void tick().then(updateMenuOverflow);
     });
     unsubscribe = stack.subscribe((frames) => untrack(() => {
       const next = frames.includes(frame);
@@ -186,9 +188,11 @@
       if (next) {
         onopen?.(context);
         void tick().then(() => {
-          if (mounted && get(active_input_frame) === frame) { refresh_viewports(); panel?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }); refresh_viewports(); const first = focusable()[0] ?? panel; first?.focus({ preventScroll: true }); first?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }); refresh_viewports(); }
+          updateMenuOverflow();
+          if (mounted && get(active_input_frame) === frame) { refresh_viewports(); panel?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }); refresh_viewports(); const nodes = focusable(); const first = nodes.find((node) => !node.classList.contains('subkeyframe-back')) ?? nodes[0] ?? panel; first?.focus({ preventScroll: true }); first?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }); refresh_viewports(); }
         });
       } else {
+        menuOverflows = false;
         const restore = restoreOnClose;
         restoreOnClose = true;
         onclose?.(context);
@@ -211,6 +215,22 @@
   });
   /** The menu page's own scroll viewport. */
   const menuCamera = create_camera();
+  function updateMenuOverflow() {
+    const viewport = menuCamera.viewport;
+    const world = menuCamera.world;
+    if (!open || !viewport || !world) { menuOverflows = false; return; }
+    const repeatedBack = world.querySelector<HTMLElement>('.subkeyframe-back-bottom');
+    const gap = repeatedBack ? Number.parseFloat(getComputedStyle(world).rowGap) || 0 : 0;
+    const contentHeight = world.scrollHeight - (repeatedBack?.offsetHeight ?? 0) - gap;
+    menuOverflows = contentHeight > viewport.clientHeight + 1;
+  }
+  $effect(() => {
+    void items;
+    void children;
+    void presentation;
+    if (!open) return;
+    void tick().then(updateMenuOverflow);
+  });
 </script>
 
 <svelte:window onkeydown={navigate} />
@@ -218,6 +238,12 @@
   <section id={panelId} class="subkeyframe-panel" aria-label={label} tabindex="-1" bind:this={panel}>
     <Camera class="subkeyframe-viewport" worldClass="subkeyframe-world" camera={menuCamera}>
 {#if presentation === 'overlay'}<p class="subkeyframe-title">{label}</p>{/if}
+    <button type="button" class="subkeyframe-back subkeyframe-back-top" disabled={!active}
+      use:interaction={{ controller: input_token_interaction(back), disabled: !active }}
+      onclick={() => frame.trigger(back, false)}>
+      {#snippet topBackContent()}{backLabel}{/snippet}
+      {#if exitTrigger !== null}<StaticButtonDisplay token={back} children={topBackContent} />{:else}{backLabel}{/if}
+    </button>
     {#if items.length}
       <ul class="subkeyframe-items">
         {#each items as item (item.id ?? item)}
@@ -239,12 +265,14 @@
       </ul>
     {/if}
     {@render children?.(context)}
-    <button type="button" class="subkeyframe-back" disabled={!active}
-      use:interaction={{ controller: input_token_interaction(back), disabled: !active }}
-      onclick={() => frame.trigger(back, false)}>
-      {#snippet backContent()}{backLabel}{/snippet}
-      {#if exitTrigger !== null}<StaticButtonDisplay token={back} children={backContent} />{:else}{backLabel}{/if}
-    </button>
+    {#if menuOverflows}
+      <button type="button" class="subkeyframe-back subkeyframe-back-bottom" disabled={!active}
+        use:interaction={{ controller: input_token_interaction(back), disabled: !active }}
+        onclick={() => frame.trigger(back, false)}>
+        {#snippet bottomBackContent()}{backLabel}{/snippet}
+        {#if exitTrigger !== null}<StaticButtonDisplay token={back} children={bottomBackContent} />{:else}{backLabel}{/if}
+      </button>
+    {/if}
     </Camera>
     <ScrollIndicator camera={menuCamera} />
   </section>
@@ -280,11 +308,12 @@
   .subkeyframe-panel :global(.subkeyframe-world) { display: flex; flex-direction: column; gap: .5rem; }
   .subkeyframe-items { display: flex; flex-direction: column; gap: .25rem; list-style: none; margin: 0; padding: 0; }
   .subkeyframe-items :global(button), .subkeyframe-back { text-align: start; }
+  .subkeyframe-back { align-self: flex-start; width: fit-content; max-width: 100%; }
   /* Overlay: a page stacked over the page. Only vertical scrolling, never wider than the viewport. */
   :global(.subkeyframe-overlay) { position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; align-items: flex-start;
     box-sizing: border-box; overflow: hidden; background: var(--background, #fff); overscroll-behavior: contain; }
   :global(.subkeyframe-overlay > .subkeyframe-panel) { width: min(100%, 40rem); max-width: 100%; border: 0; overflow-x: hidden;
     padding: calc(var(--min-box, 48px) / 2); }
   :global(.subkeyframe-overlay .subkeyframe-title) { margin: 0; font-weight: 700; }
-  :global(.subkeyframe-overlay .subkeyframe-items button), :global(.subkeyframe-overlay .subkeyframe-back) { width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  :global(.subkeyframe-overlay .subkeyframe-items button) { width: 100%; white-space: normal; overflow-wrap: anywhere; }
 </style>

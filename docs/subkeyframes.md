@@ -1,6 +1,6 @@
 # Dropdowns, menus and SubKeyframe
 
-`SubKeyframe` supplies the common menu structure: a shortcut-enabled disclosure button, an item list that opens as a page over the current page, a private input frame, nested submenus, and a Back control. Opening masks the parent frame's bindings. Back or Escape returns to the previous frame, with focus restored to the menu's trigger.
+`SubKeyframe` supplies the common menu structure: a shortcut-enabled disclosure button, an item list that opens as a page over the current page, a private input frame, nested submenus, and a Back control. Back is the first control at the top and fits its label instead of stretching across the menu. When the menu needs vertical scrolling, a second Back control appears after the content. Opening masks the parent frame's bindings. Back or Escape returns to the previous frame, with focus restored to the menu's trigger.
 
 ```svelte
 <script lang="ts">
@@ -21,7 +21,7 @@ No manual `InputFrame`, frame-stack operations, registration, or cleanup is need
 
 ## Extend the list with custom controls
 
-The `children` snippet is rendered after the list, inside this menu's frame and before Back. Its context provides `frame`, `active`, `open`, `enter()`, `exit()`, `toggle()` and `select(item)`.
+The `children` snippet is rendered after the list, inside this menu's frame and before the optional repeated Back control. Its context provides `frame`, `active`, `open`, `enter()`, `exit()`, `toggle()` and `select(item)`.
 
 ```svelte
 <script lang="ts">

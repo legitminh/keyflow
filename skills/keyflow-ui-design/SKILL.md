@@ -150,7 +150,7 @@ A menu is not a small popover. By default a menu:
 2. **Scrolls vertically** on its own, with its own paging keys and scroll position, independent of the page behind it.
 3. **Acts as a new page**: it covers the page, masks the page's shortcuts and clicks, and shows the menu's label as its title.
 4. **Works the same at every depth**: a submenu is another page stacked on top, with no limit on depth.
-5. **Always has a way back** (section 4).
+5. **Always has a way back** (section 4): the first control is a compact `back` button; a page that scrolls repeats it after the content.
 
 Use `SubKeyframe`. From Keyflow 0.17.0 it opens as an overlay page by default (`presentation="overlay"`). On 0.16.x and earlier the default was `inline`, so pass `presentation="overlay"` explicitly there. Nested `items` inherit the presentation, so submenus open as pages too.
 
@@ -261,7 +261,7 @@ Examples: nha.code's song menu (`src/lib/sheet/SongMenu.svelte`, a `SubKeyframe`
 Every screen except the root must offer a return path by both keyboard and pointer:
 
 - **Escape** returns exactly one level. `SubKeyframe` does this by default; do not set `exitTrigger={null}` unless another key does the same.
-- A visible **`back` button** with a keypath. `SubKeyframe` renders one. Hand-built `InputFrame` screens must add a `Button` that calls `input_frame_manager.pop()`.
+- A visible **`back` button** with a keypath as the first control at the top. It is content-width—only wide enough for `back` and its keypath—not a full-width menu row. If the screen requires vertical scrolling, repeat the same control after the content. `SubKeyframe` does this automatically. Hand-built `InputFrame` screens must follow the same layout with a `Button` that calls `input_frame_manager.pop()`.
 - Returning restores the previous screen's scroll position and focuses the control that opened the screen.
 - Closing a parent closes all its descendants, so the stack never holds orphaned screens.
 - Real page navigation uses `Link` and the browser's history. Use `scroll_to_hash()` after router updates.

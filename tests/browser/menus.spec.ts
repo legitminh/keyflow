@@ -12,6 +12,10 @@ test('a dropdown owns its frame, focuses its first item, selects, and restores i
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
   await expect(stack(page)).toHaveText('root → File');
   await expect(button(page, 'New file')).toBeFocused();
+  const backs = file(page).getByRole('button', { name: /back$/ });
+  await expect(backs).toHaveCount(1);
+  expect(await backs.first().evaluate((node) => node.getBoundingClientRect().width))
+    .toBeLessThan(await file(page).evaluate((node) => node.getBoundingClientRect().width));
   await expect(page.getByRole('button', { name: 'Tools', exact: true })).toBeDisabled();
   await button(page, 'New file').click();
   await expect(file(page)).toHaveCount(0);
@@ -107,9 +111,10 @@ test('arrow navigation skips disabled items and Home/End focus boundaries', asyn
   await expect(button(page, 'New file')).toBeFocused();
   await page.keyboard.press('ArrowDown'); await expect(button(page, 'Open file')).toBeFocused();
   await page.keyboard.press('ArrowDown'); await expect(button(page, 'Pin menu')).toBeFocused();
-  await page.keyboard.press('End'); await expect(file(page).getByRole('button', { name: /back$/ })).toBeFocused();
+  await page.keyboard.press('End'); await expect(page.getByRole('button', { name: 'Custom submenu', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowDown'); await expect(file(page).getByRole('button', { name: /back$/ })).toBeFocused();
   await page.keyboard.press('ArrowDown'); await expect(button(page, 'New file')).toBeFocused();
-  await page.keyboard.press('Home'); await expect(button(page, 'New file')).toBeFocused();
+  await page.keyboard.press('Home'); await expect(file(page).getByRole('button', { name: /back$/ })).toBeFocused();
 });
 
 test('outside input closes the entire open dropdown tree without consuming the clicked action', async ({ page }) => {
@@ -231,6 +236,14 @@ test('an overlay dropdown stacks over the page, scrolls vertically and blocks th
   await expect(overlay).toBeVisible();
   await expect(overlay.locator('.subkeyframe-title')).toHaveText('Language');
   await expect(stack(page)).toHaveText('root → Language');
+  const backs = overlay.getByRole('button', { name: /back$/ });
+  await expect(backs).toHaveCount(2);
+  const [topBack, bottomBack, viewportBox] = await Promise.all([
+    backs.first().boundingBox(), backs.last().boundingBox(),
+    overlay.locator('.subkeyframe-viewport').boundingBox()
+  ]);
+  expect(topBack!.y).toBeLessThan(bottomBack!.y);
+  expect(topBack!.width).toBeLessThan(viewportBox!.width / 2);
   const box = await overlay.boundingBox();
   expect(box).toMatchObject({ x: 0, y: 0, width: 390, height: 640 });
   // Never wider than the viewport: no horizontal scrolling anywhere.
