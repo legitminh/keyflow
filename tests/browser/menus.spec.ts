@@ -279,7 +279,7 @@ test('menus open as overlay pages by default and nest to any depth with one-leve
   await page.keyboard.press('e'); await page.keyboard.press('b');
   await expect(page.getByLabel('Selected item')).toHaveText('Bottom');
   await expect(stack(page)).toHaveText('root → Tools → Deeper');
-  await overlays.last().getByRole('button', { name: /back$/ }).click();
+  await overlays.last().getByRole('button', { name: /back$/ }).first().click();
   await page.keyboard.press('Escape');
   await expect(stack(page)).toHaveText('root');
   await expect(overlays).toHaveCount(0);
