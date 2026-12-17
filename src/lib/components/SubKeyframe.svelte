@@ -222,7 +222,8 @@
     const repeatedBack = world.querySelector<HTMLElement>('.subkeyframe-back-bottom');
     const gap = repeatedBack ? Number.parseFloat(getComputedStyle(world).rowGap) || 0 : 0;
     const contentHeight = world.scrollHeight - (repeatedBack?.offsetHeight ?? 0) - gap;
-    menuOverflows = contentHeight > viewport.clientHeight + 1;
+    const panelHeight = (panel?.scrollHeight ?? 0) - (repeatedBack?.offsetHeight ?? 0) - gap;
+    menuOverflows = contentHeight > viewport.clientHeight + 1 || !!panel && panelHeight > panel.clientHeight + 1;
   }
   $effect(() => {
     void items;

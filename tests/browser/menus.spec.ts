@@ -117,6 +117,22 @@ test('arrow navigation skips disabled items and Home/End focus boundaries', asyn
   await page.keyboard.press('Home'); await expect(file(page).getByRole('button', { name: /back$/ })).toBeFocused();
 });
 
+test('a menu repeats back when its outer panel is the scrolling container', async ({ page }) => {
+  await page.keyboard.press('f');
+  const panel = file(page), backs = panel.getByRole('button', { name: /back$/ });
+  await expect(backs).toHaveCount(1);
+  await panel.evaluate((node) => {
+    const viewport = node.querySelector<HTMLElement>('.subkeyframe-viewport')!;
+    node.style.maxHeight = '120px';
+    node.style.overflow = 'auto';
+    viewport.style.overflow = 'visible';
+    viewport.style.flex = 'none';
+    window.dispatchEvent(new Event('resize'));
+  });
+  await expect(backs).toHaveCount(2);
+  expect((await backs.first().boundingBox())!.y).toBeLessThan((await backs.last().boundingBox())!.y);
+});
+
 test('outside input closes the entire open dropdown tree without consuming the clicked action', async ({ page }) => {
   await page.keyboard.press('f'); await page.keyboard.press('m');
   await page.getByRole('button', { name: 'Outside action', exact: true }).click();
