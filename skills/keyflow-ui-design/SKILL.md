@@ -310,7 +310,7 @@ Rules:
 
 - **Lowercase interface text**: labels, buttons, headings, menu items, messages. Keep case only for data (file names, flags, user input).
 - **No hidden mouse-only actions**: every action is a Keyflow control, so it has a keypath and works from the keyboard and from touch.
-- **Text entry** uses `TextBox`, `LineTextBox` or `NumberBox`. Entry has a shortcut; Escape (and Shift+Enter for multi-line) exits back to the page frame.
+- **Text entry** uses `TextBox`, `LineTextBox` or `NumberBox`. Entry has a shortcut; Escape (and Shift+Enter for multi-line) exits back to the page frame. Clicking or tapping outside finishes editing too; leave that on. A number or name that a slider changes gets `resizePause`, so it cannot push the slider around while it is dragged.
 - **Sliders** use `HorizontalSlider` / `VerticalSlider` (persistent buttons) by default.
 - **Paging**: keep the `Document` up/down controls and always give them fixed keys (see "Scroll keys are fixed" below). Wrap blocks that should not be split across pages in `use:must_view`.
 

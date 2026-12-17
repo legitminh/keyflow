@@ -90,7 +90,7 @@ The value is retained when exiting and reopening. A child InputFrame can tempora
 
 ## Click-outside integration contract
 
-Outside dismissal is opt-in. Enable it with `<TextBox exitOnClickOutside />` (or the same prop on `LineTextBox` and `NumberBox`). TextBox then handles dismissal itself: it finishes client marked text, keeps `bind:value`, removes its private frame, and calls `onexit(value)` once. `NumberBox` validates and commits its draft through the same exit lifecycle. Custom exit shortcuts do not affect this option. The outside click keeps its normal action and focus; it does not restore opener focus like Escape or `exit()`. A disabled parent control dismisses editing without triggering that control.
+Clicking or tapping outside finishes editing, in `TextBox`, `LineTextBox` and `NumberBox` alike. Opt a field out with `exitOnClickOutside={false}`, or tag the controls that belong to the editing session (below). TextBox handles dismissal itself: it finishes client marked text, keeps `bind:value`, removes its private frame, and calls `onexit(value, 'outside')` once. Every other exit passes `'exit'`, so a field that submits on Enter can keep its text without submitting when the user merely clicks away. `NumberBox` validates and commits its draft through the same exit lifecycle. Custom exit shortcuts do not affect this option. The outside click keeps its normal action and focus; it does not restore opener focus like Escape or `exit()`. A disabled parent control dismisses editing without triggering that control.
 
 Do not add a textarea `blur` handler that pops or disposes frames, and do not reset the frame stack to close a TextBox. Focus can leave the textarea for a virtual key, Tab navigation, or a child frame while editing remains open. Use the bound `exit()` API for an explicit Finish button. Dismissal applies only when the textbox's own frame is topmost. A click that opens a child frame suspends the editor; closing that child resumes editing and selection.
 
@@ -159,7 +159,8 @@ Best practice: keep the method's state (the current syllable, word or mode) in t
 | `bind:value` | Edited string, initially empty. |
 | `enterTrigger` | Reactive Shortcut; `undefined` (default) assigns an automatic binding; `null` disables entry binding. |
 | `exitTrigger` | Reactive Shortcut that ends editing; default `'escape'`. |
-| `exitOnClickOutside` | Exit on an outside click/tap; default `false`. |
+| `exitOnClickOutside` | Exit on an outside click/tap; default `true`. |
+| `resizePause` | Keep the entry button's size while a slider changes its text; default `false`. Also on `LineTextBox` and `NumberBox`. See [resize pause](sliders-and-colors.md#resize-pause). |
 | `autoSelectAllContent` | Select all text on entry so typing replaces it; default `false` (caret at the end). Also on `LineTextBox` and `NumberBox`. |
 | `exitOnShiftEnter` | Exit on physical or virtual Shift+Enter; default `true`. Set `false` for native newline behavior in multiline textboxes. |
 | `singleLine` | One line with Enter to exit; default `false`. Also available as `LineTextBox`. |

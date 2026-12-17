@@ -104,7 +104,8 @@ export {
 export { default as TextBox } from './components/TextBox.svelte';
 export { default as LineTextBox } from './components/LineTextBox.svelte';
 export { default as NumberBox } from './components/NumberBox.svelte';
-export type { TextBoxController } from './textbox.js';
+export type { TextBoxController, TextBoxExitReason } from './textbox.js';
+export { resize_pause, resize_paused, begin_resize_pause } from './resize-pause.js';
 export { set_input_frame_handler, type FrameInputHandler } from './input-events.js';
 
 export { create_interaction, input_token_interaction, type InteractionController, type InteractionHandlers,

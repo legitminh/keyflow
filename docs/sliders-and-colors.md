@@ -2,6 +2,20 @@
 
 Run `pnpm demo` and visit `/sliders` to try every preset, custom controls, and the color space.
 
+## Resize pause
+
+Text that shows a slider's value gets wider and narrower with it ("9" → "10"). In the same row as the slider, that moves the slider under the pointer, which changes the value, which resizes the text again. Mark such text with a resize pause: it keeps its size while a slider is dragged, held or glided, and takes its natural size when the adjustment ends. Longer text spills over its box meanwhile.
+
+```svelte
+<NumberBox bind:value={hue} min={0} max={359} label="hue value" resizePause />
+<HorizontalSlider bind:value={hue} min={0} max={359} label="hue" />
+
+<!-- Any other block, inline-block or flex child: -->
+<span class="label" use:resize_pause>rotate {angle}°</span>
+```
+
+Sliders start and end the pause themselves. For a custom control, such as a color wheel, call `const resume = begin_resize_pause()` when a drag starts, before its first change, and `resume()` when it ends. `resize_paused` is a readable store of the current state.
+
 ## Slider presets
 
 ```svelte

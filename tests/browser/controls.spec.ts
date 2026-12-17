@@ -352,3 +352,30 @@ test('outside dismissal finishes marked text and commits single-line numeric dra
   await expect(stack(page)).toHaveText('root');
   await expect(page.getByLabel('Field values')).toHaveText('Ink|100');
 });
+
+test('fields finish on an outside click or tap by default', async ({ page, browser }) => {
+  await page.goto('/controls');
+  await page.getByRole('button', { name: 'Select-all quantity', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Select-all quantity', exact: true }).fill('250');
+  await page.getByRole('heading').click();
+  await expect(stack(page)).toHaveText('root');
+  await expect(page.getByLabel('Field values')).toHaveText(/\|100$/);
+
+  // iOS sends no click for a tap on plain content: the released touch is enough. A scroll is not a tap.
+  const touch = await browser.newPage({ hasTouch: true });
+  try {
+    await touch.goto('/controls');
+    await touch.getByRole('button', { name: 'Select-all title', exact: true }).tap();
+    await expect(stack(touch)).toHaveText('root → textbox');
+    const release = (dy: number) => touch.getByRole('heading').evaluate((element, distance) => {
+      const at = { bubbles: true, pointerId: 7, pointerType: 'touch', clientX: 20 };
+      element.dispatchEvent(new PointerEvent('pointerdown', { ...at, clientY: 20 }));
+      element.dispatchEvent(new PointerEvent('pointerup', { ...at, clientY: 20 + distance }));
+    }, dy);
+    await release(60);
+    await touch.waitForTimeout(500);
+    await expect(stack(touch)).toHaveText('root → textbox');
+    await release(0);
+    await expect(stack(touch)).toHaveText('root');
+  } finally { await touch.close(); }
+});

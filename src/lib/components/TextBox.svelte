@@ -9,14 +9,16 @@
   import type { Shortcut } from '../shortcuts.js';
   import { normalize_event_key } from '../shortcuts.js';
   import { TextareaEditor } from '../text-editor.js';
+  import { resize_pause } from '../resize-pause.js';
+  import type { TextBoxExitReason } from '../textbox.js';
   import type { MarkedRange, TextComposition, TextInputMethod } from '../text-input-method.js';
   import ButtonDisplay from './ButtonDisplay.svelte';
   import StaticButtonDisplay from './StaticButtonDisplay.svelte';
 
   let { value = $bindable(''), enterTrigger, exitTrigger = 'escape', priority = 0, showEntry = true,
     label = 'text input', placeholder = 'click to edit', rows = 4, disabled = false,
-    wrap = 'soft', singleLine = false, exitOnClickOutside = false, exitOnShiftEnter = true, autoSelectAllContent = false,
-    inputMethod, class: className = '', onenter, onexit, oninput, ...attributes }: {
+    wrap = 'soft', singleLine = false, exitOnClickOutside = true, exitOnShiftEnter = true, autoSelectAllContent = false,
+    resizePause = false, inputMethod, class: className = '', onenter, onexit, oninput, ...attributes }: {
     value?: string; enterTrigger?: Shortcut | null; exitTrigger?: Shortcut; priority?: number;
     /** Hide the built-in entry button when supplying your own opener. */
     showEntry?: boolean;
@@ -24,15 +26,18 @@
     wrap?: 'soft' | 'hard' | 'off'; class?: string;
     /** One line of text: Enter (physical or virtual) finishes editing and pasted line breaks become spaces. */
     singleLine?: boolean;
-    /** Finish editing when clicking or tapping outside. Default false. */
+    /** Finish editing when clicking or tapping outside. Default true; pass `false` for a field that only its exit keys close. */
     exitOnClickOutside?: boolean;
     /** Finish editing with physical or virtual Shift+Enter. Default true. */
     exitOnShiftEnter?: boolean;
     /** Select all text on entry, so typing replaces it. Default false (caret at the end). */
     autoSelectAllContent?: boolean;
+    /** Keep the entry button's size while a slider changes its text, so it cannot push the slider around. Default false. */
+    resizePause?: boolean;
     /** Client input method (IME/phonetic keyboard) that receives physical and virtual keys first. */
     inputMethod?: TextInputMethod;
-    onenter?: (frame: InputFrameController) => void; onexit?: (value: string) => void;
+    onenter?: (frame: InputFrameController) => void; /** `reason` is `'outside'` for an outside click or tap, otherwise `'exit'`. */
+    onexit?: (value: string, reason: TextBoxExitReason) => void;
     oninput?: (event: Event) => void;
   } & Omit<HTMLTextareaAttributes, 'value' | 'children' | 'oninput' | 'class' | 'wrap'> = $props();
 
@@ -52,6 +57,7 @@
   let mounted = false;
   let opener: HTMLElement | undefined;
   let entryRevision = 0;
+  let exitReason: TextBoxExitReason = 'exit';
   let editing = $derived($stack.includes(frame));
   let active = $derived($active_input_frame === frame);
   const exitDescription = exitToken.description;
@@ -65,6 +71,7 @@
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     editor?.resetModifiers();
     entryRevision++;
+    exitReason = 'exit';
     input_frame_manager.push(frame);
     await tick();
     if (mounted && $active_input_frame === frame) {
@@ -81,8 +88,9 @@
   export async function exit() {
     await closeEditing(true);
   }
-  async function closeEditing(restoreFocus: boolean) {
+  async function closeEditing(restoreFocus: boolean, reason: TextBoxExitReason = 'exit') {
     if (!mounted || $active_input_frame !== frame) return;
+    exitReason = reason;
     endComposition();
     editor?.resetModifiers();
     frame.deactivate();
@@ -93,7 +101,7 @@
       else if (document.activeElement === textarea) textarea.blur();
     }
   }
-  function outsideClick(event: MouseEvent) {
+  function outsideClick(event: MouseEvent, delay = 0) {
     if (!exitOnClickOutside || $active_input_frame !== frame) return;
     const path = event.composedPath();
     if (path.includes(container) || path.some((node) => node instanceof Element && node.hasAttribute('data-keyflow-textbox-keep-open'))) return;
@@ -101,13 +109,16 @@
     // child frame must suspend this editor; an entry click must not immediately close it.
     const revision = entryRevision;
     setTimeout(() => {
-      if (mounted && exitOnClickOutside && entryRevision === revision && $active_input_frame === frame) void closeEditing(false);
-    }, 0);
+      if (mounted && exitOnClickOutside && entryRevision === revision && $active_input_frame === frame) void closeEditing(false, 'outside');
+    }, delay);
   }
-  function disabledPointerUp(event: PointerEvent) {
+  function outsidePointerUp(event: PointerEvent) {
     // Disabled controls do not emit click. Wait until the pointer's entire activation has
     // finished so re-enabling the parent cannot turn dismissal into a click-through action.
     if (event.composedPath().some((node) => node instanceof Element && node.matches(':disabled'))) outsideClick(event);
+    // iOS sends no click for a tap on plain page content. A tap (not a scroll) counts once a click had time to arrive.
+    else if (event.pointerType === 'touch' && event.pointerId === lastPointer?.id
+      && Math.hypot(event.clientX - lastPointer.x, event.clientY - lastPointer.y) < 10) outsideClick(event, 350);
   }
   /**
    * Edit the text from client controls (a suggestion bar, a toolbar) with the same
@@ -162,12 +173,13 @@
     if (active) void tick().then(() => { if ($active_input_frame === frame) focusEditor(); });
   });
   $effect(() => { if (disabled && editing) untrack(() => frame.deactivate()); });
+  let lastPointer: { id: number; x: number; y: number } | undefined;
   let session = false;
   $effect(() => {
     if (editing) session = true;
     else if (session) {
       session = false;
-      untrack(() => { editor?.resetModifiers(); onexit?.(value); });
+      untrack(() => { editor?.resetModifiers(); onexit?.(value, exitReason); });
     }
   });
 
@@ -199,7 +211,10 @@
     // Touch keyboards' Done/check button (iOS numeric pads have no Enter) only blurs the field.
     // A blur that no pointer in the page or focus move caused, while the page keeps focus, finishes editing.
     let lastPointerDown = -Infinity;
-    const pointerDown = () => { lastPointerDown = performance.now(); };
+    const pointerDown = (event: PointerEvent) => {
+      lastPointerDown = performance.now();
+      lastPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    };
     const dismissed = (event: FocusEvent) => {
       if (event.relatedTarget || performance.now() - lastPointerDown < 600) return;
       setTimeout(() => {
@@ -212,15 +227,15 @@
     textarea.addEventListener('scroll', syncBackdrop);
     window.addEventListener('blur', reset);
     document.addEventListener('click', outsideClick, true);
-    document.addEventListener('pointerup', disabledPointerUp, true);
-    return () => { mounted = false; unregister(); textarea.removeEventListener('pointerup', lose); textarea.removeEventListener('blur', dismissed); document.removeEventListener('pointerdown', pointerDown, true); textarea.removeEventListener('scroll', syncBackdrop); window.removeEventListener('blur', reset); document.removeEventListener('click', outsideClick, true); document.removeEventListener('pointerup', disabledPointerUp, true); editor?.destroy(); };
+    document.addEventListener('pointerup', outsidePointerUp, true);
+    return () => { mounted = false; unregister(); textarea.removeEventListener('pointerup', lose); textarea.removeEventListener('blur', dismissed); document.removeEventListener('pointerdown', pointerDown, true); textarea.removeEventListener('scroll', syncBackdrop); window.removeEventListener('blur', reset); document.removeEventListener('click', outsideClick, true); document.removeEventListener('pointerup', outsidePointerUp, true); editor?.destroy(); };
   });
   onDestroy(() => frame.dispose());
 </script>
 
 <div bind:this={container} class="keyflow-textbox {className}" class:single-line={singleLine}>
   {#if showEntry && !editing}
-    <button type="button" bind:this={button} class="text-entry" aria-label={label}
+    <button type="button" bind:this={button} class="text-entry" aria-label={label} use:resize_pause={resizePause}
       disabled={disabled || $active_input_frame !== parent}
       onclick={() => parent.trigger(enterTrigger === undefined ? automatic : entry)}>
       {#snippet content()}<span class="preview">{value || placeholder}</span>{/snippet}

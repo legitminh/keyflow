@@ -261,3 +261,37 @@ test('buttons and virtual keys share stable hues; out-of-range controls have no 
     await expect(button.locator('.content')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   }
 });
+
+test('a resize pause keeps value text from moving its slider until the drag, hold or unmount ends', async ({ page }) => {
+  await page.goto('/sliders');
+  const left = async (name: string) => (await slider(page, name).boundingBox())!.x;
+  const drag = async (name: string) => {
+    await slider(page, name).scrollIntoViewIfNeeded();
+    const box = (await slider(page, name).boundingBox())!;
+    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * .9, box.y + box.height / 2, { steps: 4 });
+  };
+  let before = await left('Moving slider');
+  await drag('Moving slider');
+  expect(await left('Moving slider')).toBeGreaterThan(before + 5);
+  await page.mouse.up();
+
+  before = await left('Steady slider');
+  const number = page.getByRole('button', { name: 'Steady number', exact: true });
+  await drag('Steady slider');
+  expect(await value(slider(page, 'Steady slider'))).toBeGreaterThan(800);
+  await expect(number).toContainText(String(await value(slider(page, 'Steady slider'))));
+  expect(await left('Steady slider')).toBeCloseTo(before, 1);
+  await page.mouse.up();
+  // The text takes its natural size afterwards, with no inline size left behind.
+  await expect.poll(() => left('Steady slider')).toBeGreaterThan(before + 5);
+  expect(await number.getAttribute('style') ?? '').toBe('');
+
+  // A slider that unmounts mid-drag ends its pause.
+  await drag('Steady slider');
+  await page.getByLabel('Mount sliders').evaluate((element: HTMLInputElement) => element.click());
+  await page.mouse.up();
+  await page.getByLabel('Mount sliders').check();
+  expect(await page.getByRole('button', { name: 'Steady number', exact: true }).getAttribute('style') ?? '').toBe('');
+});

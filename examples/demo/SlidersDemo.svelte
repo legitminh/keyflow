@@ -2,7 +2,7 @@
   import { onDestroy } from 'svelte';
   import {
     Keyflow, Document, SliderCore, HorizontalHoverSlider, VerticalHoverSlider,
-    HorizontalPositionalSlider, VerticalPositionalSlider, HorizontalSlider, BoundedText, Interactable, InputFrame,
+    HorizontalPositionalSlider, VerticalPositionalSlider, HorizontalSlider, BoundedText, NumberBox, resize_pause, Interactable, InputFrame,
     StaticButton, Button, KeyboardKeyDisplay, create_input_frame, input_frame_manager, color_engine, set_color_engine,
     type SliderController
   } from '../../src/lib/index.js';
@@ -14,6 +14,8 @@
   let positionalVertical = $state(50);
   let custom = $state(50);
   let snippetValue = $state(0);
+  let moving = $state(5);
+  let steady = $state(5);
   let core = $state<SliderController>();
   let disabled = $state(false);
   let mounted = $state(true);
@@ -78,6 +80,16 @@
           <HorizontalSlider bind:value={persistent} label="Horizontal persistent" {disabled} speed={40} />
           <h2>Bounded title: <BoundedText text="a-very-long-file-name-that-scrolls.visual" /></h2>
         </section>
+        <section>
+          <h2>Value text beside its slider</h2>
+          <!-- Without a resize pause the number pushes the slider as it gets longer. -->
+          <div class="value-row"><NumberBox bind:value={moving} min={0} max={1000} label="Moving number" /><SliderCore bind:value={moving} min={0} max={1000} label="Moving slider" {disabled} /></div>
+          <div class="value-row">
+            <NumberBox bind:value={steady} min={0} max={1000} label="Steady number" resizePause />
+            <span class="value-label" use:resize_pause>{steady} units</span>
+            <SliderCore bind:value={steady} min={0} max={1000} label="Steady slider" {disabled} />
+          </div>
+        </section>
       {/if}
       {#if showColors}<section class="colors">
         <h2>Shared key space</h2>
@@ -99,6 +111,9 @@
   section { margin-block: 1.5rem; }
   .settings, .columns, .custom { display: flex; gap: 1.5rem; flex-wrap: wrap; align-items: center; }
   .columns { align-items: flex-start; }
+  .value-row { display: flex; gap: 1ch; align-items: center; }
+  .value-row :global(.keyflow-slider-core) { flex: none; }
+  .value-label { flex: none; white-space: nowrap; }
   main :global(button) { font: inherit; padding: .35rem; border: 1px solid currentColor; }
   .colors { display: flex; flex-wrap: wrap; gap: .5rem; }
   .colors h2 { width: 100%; }

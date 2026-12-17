@@ -2,6 +2,10 @@
 
 ## Changes
 
+- **Breaking:** `TextBox`, `LineTextBox` and `NumberBox` finish editing when the user clicks or taps outside; `exitOnClickOutside` now defaults to `true`. Pass `exitOnClickOutside={false}` to keep a field open, or put `data-keyflow-textbox-keep-open` on controls that belong to the editing session. Keyflow's virtual keyboards already have it. Taps on plain page content count on iOS, which sends no click for them.
+- `onexit(value, reason)`: `reason` is `'outside'` for an outside click or tap and `'exit'` otherwise.
+- Resize pause: `resizePause` on text and number fields, and the `resize_pause` action for other elements, keep their size while a slider changes their text, so the text cannot push the slider around. `begin_resize_pause()` does the same for custom controls. See [sliders](sliders-and-colors.md#resize-pause).
+
 - Hold layers: modifiers are held steps. Holding `mod` (⌘ on macOS, Ctrl elsewhere) enters a layer where chords repeat without releasing it (⌘C ⌘V ⌘C), further modifiers nest in order (`['mod', 'shift', 'z']`), and unbound keys, scrolling and clicks pass through. Releasing a modifier ends its layer and the layers inside it. Unbound or out-of-order modifiers block chords, so ⇧⌘Z no longer runs ⌘Z. See [hold layers](hold-layers.md) and `/static`.
 - `fire` on `StaticButton`, `StaticInteractable` and `static_input.register(token, keys, { fire })`: `'press'` (entry), `'release'` (exit) or `'hold'` (an expiring binding, reported through `on_pressed_down` / `on_pressed_up`). Hold bindings may prefix other bindings, and several may share keys.
 - `HoldLayer` renders `children(held)` and binds static controls inside it under its keys, for shortcut sheets shown while a modifier is held. Layers can mount controls while held; focus changes keep held layers.

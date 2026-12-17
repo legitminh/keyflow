@@ -5,6 +5,7 @@
   import { normalize_slider_value, type SliderCoreProps, type SliderDirection } from '../slider.js';
   import { glide as glideAction } from '../actions/glide.js';
   import { glide_enters_circle, type GlidePoint } from '../glide.js';
+  import { begin_resize_pause } from '../resize-pause.js';
 
   let { value = $bindable(0), min = 0, max = 100, step = 1, speed,
     orientation = 'horizontal', disabled = false, label = 'slider', valueText,
@@ -20,6 +21,13 @@
   let raw = 0;
   let lastApplied: number | undefined;
   const held = new Set<SliderDirection>();
+  // Text showing the value keeps its size from the first change of a drag or hold to its end.
+  let resume: (() => void) | undefined;
+  function pauseResize() {
+    const adjusting = pointer !== undefined || bound || held.size > 0;
+    if (adjusting) resume ??= begin_resize_pause();
+    else { resume?.(); resume = undefined; }
+  }
   const position = $derived((normalize_slider_value(value, min, max, step) - min) / (max - min) * 100);
 
   function apply(candidate: number) {
@@ -50,6 +58,7 @@
     if (!enabled || pointer !== undefined || held.has(side)) return;
     if (side !== -1 && side !== 1) throw new RangeError('Slider direction must be -1 or 1');
     held.add(side);
+    pauseResize();
     shift(direction());
     if (animation === undefined) {
       previousTime = undefined;
@@ -63,11 +72,13 @@
       animation = undefined;
       previousTime = undefined;
     }
+    pauseResize();
   }
   function release() {
     const id = pointer;
     pointer = undefined;
     dragging = false;
+    pauseResize();
     if (id !== undefined && element?.hasPointerCapture(id)) element.releasePointerCapture(id);
   }
   function cancel() { stop(); release(); }
@@ -102,6 +113,7 @@
     if (!glide_enters_circle(from, to, center, radius)) return false;
     stop();
     bound = dragging = true;
+    pauseResize();
     return true;
   }
   function drag(point: GlidePoint) {
@@ -113,13 +125,14 @@
     set(at(point));
     return true;
   }
-  function unbind() { if (bound) { bound = false; if (pointer === undefined) dragging = false; } }
+  function unbind() { if (bound) { bound = false; if (pointer === undefined) dragging = false; pauseResize(); } }
   function press(event: PointerEvent) {
     if (!enabled || pointer !== undefined || event.button !== 0) return;
     event.preventDefault();
     stop();
     pointer = event.pointerId;
     dragging = true;
+    pauseResize();
     element.focus({ preventScroll: true });
     element.setPointerCapture(event.pointerId);
     move(event);
@@ -134,7 +147,7 @@
     if (!Number.isFinite(rate) || rate < 0) throw new RangeError('Slider speed must be finite and nonnegative');
     untrack(cancel);
   });
-  onDestroy(cancel);
+  onDestroy(() => { bound = false; cancel(); });
 </script>
 
 <svelte:window onblur={cancel} />
