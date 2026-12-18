@@ -9,10 +9,9 @@ export interface Theme {
 
 export type ThemeId = number | 'system';
 
-// Names retain the original site's toggle labels.
 export const themes = $state<Theme[]>([
   {
-    name: 'dark',
+    name: 'light',
     colorScheme: 'light',
     name_to_color: {
       '--primary': 'hsl(0, 0%, 20%)',
@@ -22,7 +21,7 @@ export const themes = $state<Theme[]>([
     }
   },
   {
-    name: 'light',
+    name: 'dark',
     colorScheme: 'dark',
     name_to_color: {
       '--primary': 'hsl(0, 0%, 80%)',

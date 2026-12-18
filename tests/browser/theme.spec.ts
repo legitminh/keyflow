@@ -6,8 +6,8 @@ const themeButton = (page: Page, name: string) => page.getByRole('button', { nam
 test('system preference persists, follows live OS changes, and cycles back to explicit themes', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/flow');
-  await themeButton(page, 'dark').click();
   await themeButton(page, 'light').click();
+  await themeButton(page, 'dark').click();
   await expect(themeButton(page, 'system')).toBeVisible();
   await expect.poll(() => background(page)).toBe('rgb(255, 255, 255)');
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -20,10 +20,10 @@ test('system preference persists, follows live OS changes, and cycles back to ex
   await page.emulateMedia({ colorScheme: 'light' });
   await expect.poll(() => background(page)).toBe('rgb(255, 255, 255)');
   await themeButton(page, 'system').click();
-  await expect(themeButton(page, 'dark')).toBeVisible();
+  await expect(themeButton(page, 'light')).toBeVisible();
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect.poll(() => background(page)).toBe('rgb(255, 255, 255)');
-  await themeButton(page, 'dark').click();
+  await themeButton(page, 'light').click();
   await expect.poll(() => background(page)).toBe('rgb(0, 0, 0)');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect.poll(() => background(page)).toBe('rgb(0, 0, 0)');
@@ -68,7 +68,7 @@ test('system mode works without preference storage', async ({ page }) => {
 test('invalid saved IDs fall back to the existing initial theme', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('keyflow:theme_id', '999'));
   await page.goto('/flow');
-  await expect(themeButton(page, 'dark')).toBeVisible();
+  await expect(themeButton(page, 'light')).toBeVisible();
   await expect.poll(() => background(page)).toBe('rgb(255, 255, 255)');
 });
 
@@ -77,12 +77,12 @@ test('preferences survive closing the window, and earlier session values migrate
     if (!localStorage.getItem('keyflow:theme_id')) sessionStorage.setItem('keyflow:theme_id', '1');
   });
   await page.goto('/flow');
-  await expect(themeButton(page, 'light')).toBeVisible(); // migrated from sessionStorage
+  await expect(themeButton(page, 'dark')).toBeVisible(); // migrated from sessionStorage
   await expect.poll(() => page.evaluate(() => localStorage.getItem('keyflow:theme_id'))).toBe('1');
   await page.close();
   const next = await context.newPage(); // a new window starts with empty sessionStorage
   await next.goto('/flow');
-  await expect(themeButton(next, 'light')).toBeVisible();
+  await expect(themeButton(next, 'dark')).toBeVisible();
 });
 
 test('shortcut tints are opaque and stronger in dark color schemes', async ({ page }) => {
@@ -97,7 +97,7 @@ test('shortcut tints are opaque and stronger in dark color schemes', async ({ pa
   const light = await tint();
   expect(light).toMatchObject({ scheme: 'light', strength: '12.5%' });
   expect(light.background).toMatch(/^(rgb|color)\((?!.*\/)/);
-  await themeButton(page, 'dark').click();
+  await themeButton(page, 'light').click();
   await expect.poll(async () => (await tint()).scheme).toBe('dark');
   const dark = await tint();
   expect(dark.strength).toBe('25%');

@@ -14,10 +14,10 @@ test('shortcuts activate buttons and leave form input alone', async ({ page }) =
 
 test('theme and zoom persist after reload', async ({ page }) => {
   await page.goto('/flow');
-  await page.getByRole('button', { name: /dark$/ }).click();
+  await page.getByRole('button', { name: /light$/ }).click();
   await page.getByRole('button', { name: /zoom in/ }).click();
   await page.reload();
-  await expect(page.getByRole('button', { name: /light$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /dark$/ })).toBeVisible();
   await expect
     .poll(() =>
       page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--min-box'))
