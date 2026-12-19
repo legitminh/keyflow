@@ -2,6 +2,9 @@
 
 ## Changes
 
+- Hold to repeat: `repeat` on `Button`, `ButtonPositional`, `Interactable` and `InteractablePositional` acts as a press begins and keeps acting while it is held (400 ms, then every 50 ms; `repeat={{ delay, interval }}` to tune), by key or pointer; a tap still acts once. `create_repeater` does the same for custom controls. See [interactions](interactions.md#hold-to-repeat) and `/repeat`.
+- `Icon`: common line icons (arrows, chevrons, plus, minus, x, check, reset, search, image, upload, trash, crop, settings) with `ICONS` and `icon_names`. The scroll indicator's arrows are now icons; their accessible names are still ↓ ↑ → ←.
+- The design skill gains continuous setters (hold to repeat) and icons.
 - `PanesBrowser`: 2D panes (usually images) in justified rows like an image search, each pane a button with only its picture and keypath, with widths and heights within 6–12 grid cells by default. New exports `PanesBrowser`, `pane_rows`, `pane_size`, `PANE_MIN`, `PANE_MAX` and the `Pane` and `PlacedPane` types. The design skill gains a panes browser list style. See `/panes`.
 - **Breaking:** `TextBox`, `LineTextBox` and `NumberBox` finish editing when the user clicks or taps outside; `exitOnClickOutside` now defaults to `true`. Pass `exitOnClickOutside={false}` to keep a field open, or put `data-keyflow-textbox-keep-open` on controls that belong to the editing session. Keyflow's virtual keyboards already have it. Taps on plain page content count on iOS, which sends no click for them.
 - `onexit(value, reason)`: `reason` is `'outside'` for an outside click or tap and `'exit'` otherwise.

@@ -60,6 +60,33 @@ Automatic shortcuts start a press when a down event completes the button's route
 
 Resetting input, losing window focus, hiding the page, changing frames, unregistering, disabling or destroying a control cancels its open sessions. The up/exit callbacks still run for cleanup; check `cancelled` before committing a hold action. Changing a flick layout or adapter also cancels its gesture. Timing is independent of the brief activation highlight.
 
+## Hold to repeat
+
+Controls that set a continuous value one step at a time (resize, crop edges, nudges, zoom, volume) take `repeat`. The control acts as its press begins, again after a delay, then at an interval until the press ends. It works the same by pointer, touch, keypath and Enter/Space. A tap still acts exactly once: the activation that follows the release is skipped because the press already acted.
+
+```svelte
+<script lang="ts">
+  import { Button, Icon } from '@legitminh/keyflow';
+  let size = $state(10);
+</script>
+
+<Button repeat on_close={() => size--}><Icon name="minus" label="smaller" /></Button>
+<Button repeat={{ delay: 300, interval: 30 }} on_close={() => size++}><Icon name="plus" label="larger" /></Button>
+```
+
+| Prop | Meaning |
+| --- | --- |
+| `repeat` / `repeat={true}` | Act on press, after `REPEAT_DELAY` (400 ms), then every `REPEAT_INTERVAL` (50 ms). |
+| `repeat={{ delay, interval }}` | Custom timing in milliseconds (the interval is at least 16 ms). |
+
+`repeat` is accepted by `Button`, `ButtonPositional`, `Interactable` and `InteractablePositional`. Cancelled presses (frame changes, blur, disabling) stop repeating; steps already taken stay. For custom controls, `create_repeater(fire)` gives the same behavior: call `start(option)` from `on_pressed_down`, `stop()` from `on_pressed_up`, and skip an `on_close` for which `consume()` returns true.
+
+Use repeat only for steps that are safe to apply many times. Never put it on actions that create, delete, send or navigate.
+
+## Icons
+
+`Icon` draws a common line icon in the current color, sized to the text: `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`, the matching `chevron-*`, `plus`, `minus`, `x`, `check`, `reset`, `search`, `image`, `upload`, `trash`, `crop` and `settings` (`icon_names` lists them; `ICONS` holds their SVG). Give `label` when the icon is the control's only content, so the control has a name; omit it when text sits beside the icon. The scroll indicator uses the arrows.
+
 ## Shared keyboard defaults and individual keys
 
 `KeyboardDisplay`, `VirtualKeyboard` and `ActiveKeyboard` accept the same four callbacks as defaults for built-in keys. A key's corresponding callback overrides that default. Each event includes `key`.

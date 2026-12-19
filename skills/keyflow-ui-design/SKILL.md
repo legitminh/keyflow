@@ -1,6 +1,6 @@
 ---
 name: keyflow-ui-design
-description: UI design guidelines for keyboard-first websites built with Keyflow (@legitminh/keyflow, Svelte 5). Use when designing, building, reviewing or testing any Keyflow page or app: keypath (shortcut label) defaults per device, which button component to use, modifier shortcuts (⌘/Ctrl chords, hold layers, entry/exit/hold effects, shortcut sheets shown while a modifier is held), menus and submenus as stacked pages, list design styles (array editor with toolbar, array selection, array searchable selection, panes browser for images), formatted fields with units, page width, Back/return paths, persistent theme and box-size settings, and verifying that a site is fully keyboard navigable.
+description: UI design guidelines for keyboard-first websites built with Keyflow (@legitminh/keyflow, Svelte 5). Use when designing, building, reviewing or testing any Keyflow page or app: keypath (shortcut label) defaults per device, which button component to use, modifier shortcuts (⌘/Ctrl chords, hold layers, entry/exit/hold effects, shortcut sheets shown while a modifier is held), menus and submenus as stacked pages, list design styles (array editor with toolbar, array selection, array searchable selection, panes browser for images), formatted fields with units, hold-to-repeat continuous setters and icons, page width, Back/return paths, persistent theme and box-size settings, and verifying that a site is fully keyboard navigable.
 ---
 
 # Keyflow UI design
@@ -98,6 +98,21 @@ Rules:
 <Button on_close={save}>save</Button>
 <StaticButton keys={['mod', 'k']} on_close={openSearch}>search</StaticButton>
 ```
+
+### Continuous setters: hold to repeat
+
+A control that steps a continuous value (resize, move an edge, nudge, zoom, volume) is a `Button` with `repeat`, so the person can tap for one step or hold for many, by key or by pointer:
+
+```svelte
+<Button repeat on_close={() => resize(1 / 1.1)}><Icon name="minus" label="smaller" /></Button>
+<Button repeat on_close={() => resize(1.1)}><Icon name="plus" label="larger" /></Button>
+```
+
+- Keep each step small (a few percent, a few pixels): holding is how a person goes far.
+- Offer a reset next to the steppers, so a long hold is easy to undo.
+- An edge that runs into its opposite edge may wrap back to its start, so a held stepper never gets stuck.
+- Never use `repeat` for actions that create, delete, send or navigate.
+- Use `Icon` for arrows, plus/minus and other common symbols instead of drawing your own, and give an icon-only control a `label`.
 
 ## 2a. Modifier shortcuts and hold layers
 

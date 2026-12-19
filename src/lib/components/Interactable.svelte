@@ -5,7 +5,8 @@
   import { glide as glideAction } from '../actions/glide.js';
   import type { GlideProps } from '../glide.js';
   import type { Snippet } from 'svelte';
-  import { onMount, untrack } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
+  import { create_repeater, type RepeatOption } from '../repeat.js';
 
   import type { InputToken } from '../stores/input.js';
   import { active_input_frame } from '../input-frames.js';
@@ -30,7 +31,8 @@
     on_enter, on_exit, on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, glide = false, terminal = false,
     priority = $bindable(),
     myToken = $bindable(),
-    registered = true
+    registered = true,
+    repeat = false
   }: {
     children?: Snippet;
     on_close?: () => void; disabled?: boolean;
@@ -38,13 +40,20 @@
     myToken?: InputToken;
     /** False lets a visibility wrapper manage registration. */
     registered?: boolean;
+    /** Hold to repeat: act as the press begins and keep acting while it is held. See docs/interactions.md. */
+    repeat?: RepeatOption;
   } & InteractionHandlers & GlideProps = $props();
+  const repeater = create_repeater(() => on_close?.());
+  onDestroy(() => repeater.destroy());
+  const close = () => { if (!repeat || !repeater.consume()) on_close?.(); };
+  const pressed_down: NonNullable<InteractionHandlers['on_pressed_down']> = (event) => { repeater.start(repeat); (on_pressed_down ?? on_enter)?.(event); };
+  const pressed_up: NonNullable<InteractionHandlers['on_pressed_up']> = (event) => { repeater.stop(); (on_pressed_up ?? on_exit)?.(event); };
   let internalToken = $state<InputToken>({
     priority: 0,
-    on_close: () => on_close?.(),
+    on_close: close,
     on_enter: (event) => on_enter?.(event),
-    on_pressed_down: (event) => (on_pressed_down ?? on_enter)?.(event),
-    on_pressed_up: (event) => (on_pressed_up ?? on_exit)?.(event),
+    on_pressed_down: pressed_down,
+    on_pressed_up: pressed_up,
     on_cursor_enter: (event) => (on_cursor_enter ?? on_enter)?.(event),
     on_cursor_exit: (event) => (on_cursor_exit ?? on_exit)?.(event),
     on_exit: (event) => on_exit?.(event)
@@ -61,10 +70,10 @@
     element;
     if (!token) return;
     untrack(() => {
-      token.on_close = () => on_close?.();
+      token.on_close = close;
       token.on_enter = (event) => on_enter?.(event);
-      token.on_pressed_down = (event) => (on_pressed_down ?? on_enter)?.(event);
-      token.on_pressed_up = (event) => (on_pressed_up ?? on_exit)?.(event);
+      token.on_pressed_down = pressed_down;
+      token.on_pressed_up = pressed_up;
       token.on_cursor_enter = (event) => (on_cursor_enter ?? on_enter)?.(event);
       token.on_cursor_exit = (event) => (on_cursor_exit ?? on_exit)?.(event);
       token.on_exit = (event) => on_exit?.(event);
