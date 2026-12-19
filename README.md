@@ -251,7 +251,7 @@ await set_keypath_font(null);                                                   
 unload_font('My Font');                                                           // targets using it fall back
 ```
 
-Font choices are not saved as preferences; persist them in your app. See the [font guide](docs/fonts.md) for every option, CSS custom properties and system-font listing, or `/fonts` in the demo.
+Font choices are saved as preferences, like the theme; the `fonts` option is the default until the user chooses. See the [font guide](docs/fonts.md) for every option, CSS custom properties and system-font listing, or `/fonts` in the demo.
 
 ## Required user settings
 

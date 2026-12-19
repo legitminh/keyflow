@@ -49,6 +49,22 @@ test('uploaded fonts load from bytes, apply to either target and can be deleted'
   expect(await page.evaluate(() => [...document.fonts].some((face) => face.family.includes('broken')))).toBe(false);
 });
 
+test('font choices are saved and restored over the options', async ({ page }) => {
+  await page.goto('/fonts');
+  await button(page, 'text: serif').click();
+  await page.reload();
+  await expect.poll(() => family(page, text)).toMatch(/^serif,/);
+  await page.goto('/fonts?options');
+  await expect.poll(() => family(page, keypath)).toMatch(/^"Courier New", monospace$/);
+  await button(page, 'keypath: sans-serif').click();
+  await page.reload();
+  await expect.poll(() => family(page, keypath)).toMatch(/^sans-serif,/);
+  await button(page, 'default fonts').click();
+  await page.reload();
+  await expect.poll(() => family(page, text)).toMatch(/^"?Noto Sans Mono"?,/);
+  await expect.poll(() => family(page, keypath)).toMatch(/^"?Noto Sans Mono"?,/);
+});
+
 test('Keyflow options choose initial fonts', async ({ page }) => {
   await page.goto('/fonts?options');
   await expect.poll(() => family(page, text)).toMatch(/^serif,/);

@@ -4,13 +4,14 @@
  * Keyflow ships Noto Sans Mono (SIL OFL 1.1) as the default for both. Any other font is brought
  * by the client: name a family the page already has (an installed system font or one declared by
  * the client's own `@font-face`), or pass the font file and Keyflow registers it with the
- * browser's FontFace API. Changes apply immediately through the `--keyflow-text-font` and
+ * browser's FontFace API. Choices are saved as preferences, like the theme. Changes apply immediately through the `--keyflow-text-font` and
  * `--keyflow-keypath-font` custom properties on the document root.
  */
 
 import {
   default_font_stack, font_stack, resolve_font_stack, type FontFile, type FontSource, type FontTarget, type KeyflowFont
 } from '../fonts.js';
+import { writePreference } from '../storage.js';
 
 const css_property: Record<FontTarget, string> = {
   text: '--keyflow-text-font',
@@ -100,6 +101,7 @@ function apply(target: FontTarget, stack: string, family: string | null) {
 export async function set_font(target: FontTarget, font: KeyflowFont): Promise<string> {
   if (!(target in css_property)) throw new RangeError(`Unknown font target: ${target}`);
   const id = ++generation[target];
+  writePreference(font_preference[target], saved_font(font));
   let stack: string, family: string | null;
   if (font != null && typeof font === 'object') {
     family = await load_font(font as FontFile | readonly FontFile[]);
@@ -109,6 +111,20 @@ export async function set_font(target: FontTarget, font: KeyflowFont): Promise<s
   }
   if (id === generation[target]) apply(target, stack, family);
   return fonts[target];
+}
+
+/** Preference keys under which each target's choice is saved. */
+export const font_preference: Record<FontTarget, string> = { text: 'text_font', keypath: 'keypath_font' };
+
+/**
+ * The saved form of a choice: a name or stack as given, a font file's family name, or '' for the
+ * default. A saved family applies as soon as the page has it again, e.g. once the app reloads the file.
+ */
+function saved_font(font: KeyflowFont): string {
+  if (font == null) return '';
+  if (typeof font === 'string') return font.trim();
+  const files = Array.isArray(font) ? font : [font as FontFile];
+  return files[0]?.family.trim() ?? '';
 }
 
 /** Choose the font for regular text. */

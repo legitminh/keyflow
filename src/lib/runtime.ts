@@ -7,10 +7,12 @@ import { dispatch_key_input, reset_input, has_input_frame_handler } from './inpu
 import { set_available_keys } from './stores/input.js';
 import { configure_input_frames } from './input-frames.js';
 import { detect_shortcut_platform, type ShortcutPlatform } from './shortcuts.js';
-import { set_font } from './stores/font.svelte.js';
+import { font_preference, set_font } from './stores/font.svelte.js';
 import { set_color_engine } from './stores/color-engine.svelte.js';
 import type { ColorEngine, ColorSpace } from './color-engine.js';
-import type { KeyflowFont } from './fonts.js';
+import type { FontFile, KeyflowFont } from './fonts.js';
+
+const font_family = (font: FontFile | readonly FontFile[]) => ((Array.isArray(font) ? font[0] : font) as FontFile | undefined)?.family.trim();
 
 export interface KeyflowOptions {
   /** Namespace for session preferences. Use an empty string for legacy site keys. */
@@ -29,8 +31,8 @@ export interface KeyflowOptions {
    */
   keypathVisible?: boolean | 'auto';
   /**
-   * Fonts for regular text and for keypaths. Each defaults to the bundled Noto Sans Mono.
-   * Not saved as a preference; call `set_text_font` / `set_keypath_font` to change them later.
+   * Initial fonts for regular text and for keypaths, used until the user chooses one (choices made
+   * with `set_text_font` / `set_keypath_font` are saved). Each defaults to the bundled Noto Sans Mono.
    */
   fonts?: { text?: KeyflowFont; keypath?: KeyflowFont };
   /**
@@ -69,8 +71,13 @@ export function initializeKeyflow(options: KeyflowOptions = {}) {
     ? (initialKeypath === 'auto' ? detect_keypath_visible() : initialKeypath)
     : savedKeypath !== 'false';
   for (const target of ['text', 'keypath'] as const) {
-    const font = options.fonts?.[target];
-    if (font != null) set_font(target, font).catch((error) => console.error(`Keyflow could not load the ${target} font`, error));
+    const initial = options.fonts?.[target], saved = readPreference(font_preference[target]);
+    // A saved family that the options bring as a file loads that file; any other saved choice is used as written.
+    const font = saved === null || (initial != null && typeof initial === 'object' && font_family(initial) === saved) ? initial : saved;
+    if (font == null) continue;
+    withoutSaving(() => {
+      set_font(target, font).catch((error) => console.error(`Keyflow could not load the ${target} font`, error));
+    });
   }
 
   const isEditing = (event: KeyboardEvent) =>

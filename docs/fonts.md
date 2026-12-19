@@ -53,7 +53,7 @@ fonts.text;                          // '"Georgia", \'Noto Sans Mono\', ui-monos
 
 `set_font(target, font)` is the general form. Each call resolves with the CSS font-family list now in effect. Names and stacks apply synchronously; font files apply once loaded, and if calls overlap the latest one wins. A file that cannot be decoded rejects and leaves the current font in place.
 
-Font choices are **not** saved as Keyflow preferences: unlike theme or grid size, a user's font file has to be stored by the app. Save the choice (and any uploaded bytes, e.g. in IndexedDB) yourself and pass it back on start-up.
+Font choices are saved as Keyflow preferences (`text_font` and `keypath_font` under the storage prefix), like the theme or grid size, and restored on start-up. The `fonts` option is only the default until the user chooses; `set_font(target, null)` saves the choice of Noto Sans Mono. A name or stack is saved as written. A font file is saved by its family name: if the `fonts` option brings a file of that family it is loaded again, and otherwise the saved stack applies as soon as the page has the family again, so an app that keeps uploaded bytes (e.g. in IndexedDB) only has to `load_font` them on start-up.
 
 `fonts` is reactive state (`$state`): `fonts.text` / `fonts.keypath` hold the CSS lists in effect, `fonts.text_family` / `fonts.keypath_family` hold the chosen family name (or `null` for the default or a verbatim stack).
 
