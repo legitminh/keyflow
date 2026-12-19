@@ -2,6 +2,7 @@
 
 ## Changes
 
+- `PanesBrowser`: 2D panes (usually images) in justified rows like an image search, each pane a button with only its picture and keypath, with widths and heights within 6–12 grid cells by default. New exports `PanesBrowser`, `pane_rows`, `pane_size`, `PANE_MIN`, `PANE_MAX` and the `Pane` and `PlacedPane` types. The design skill gains a panes browser list style. See `/panes`.
 - **Breaking:** `TextBox`, `LineTextBox` and `NumberBox` finish editing when the user clicks or taps outside; `exitOnClickOutside` now defaults to `true`. Pass `exitOnClickOutside={false}` to keep a field open, or put `data-keyflow-textbox-keep-open` on controls that belong to the editing session. Keyflow's virtual keyboards already have it. Taps on plain page content count on iOS, which sends no click for them.
 - `onexit(value, reason)`: `reason` is `'outside'` for an outside click or tap and `'exit'` otherwise.
 - Resize pause: `resizePause` on text and number fields, and the `resize_pause` action for other elements, keep their size while a slider changes their text, so the text cannot push the slider around. `begin_resize_pause()` does the same for custom controls. See [sliders](sliders-and-colors.md#resize-pause).

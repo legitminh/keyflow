@@ -374,6 +374,21 @@ Run `pnpm demo` and visit `/static` for static sequences, OS previews and dynami
 
 `Image` keeps the original defaults: automatic width and height, `maxWidth="75vw"`, `maxHeight="75vh"`, and `fit="contain"`. Use `width` and `height` (CSS lengths or pixel numbers), `maxWidth`, `maxHeight`, and `fit` to adapt the layout. Native image attributes such as `loading`, `srcset`, `sizes`, and `class` are forwarded. Supply `href` for the image source and `alt` for accessible text. Images register with `must_view` so lockstep paging avoids splitting them when possible.
 
+### Panes browser
+
+`PanesBrowser` shows 2D panes, usually images, in justified rows like an image search: each pane is a button with only its picture and its keypath, rows fill the width and share a height, and every pane's width and height stay within 6–12 grid cells (`min`, `max`, in cells). Pictures crop to cover their pane; the last row is not stretched. `onchoose(pane)` runs when a pane is chosen, and `selected` marks one.
+
+```svelte
+<script lang="ts">
+  import { PanesBrowser, type Pane } from '@legitminh/keyflow';
+  const panes: Pane[] = [{ id: 'a', width: 1600, height: 900, label: 'harbor at dusk', src: '/a.jpg' }];
+</script>
+
+<PanesBrowser {panes} onchoose={(pane) => open(pane.id)} label="photos" />
+```
+
+`pane_rows(aspects, width, gap, min, max)` is the layout on its own, and `pane_size(width, height, max)` sizes one pane shown whole, keeping its aspect. See `/panes` in the demo.
+
 ## Keyboard paging and pointer scrolling
 
 The document’s down/up controls stay available whenever content overflows, including with `lockstep: false`. Their shortcuts and pointer activation still animate between content boundaries. `lockstep` controls mouse-wheel and touch scrolling: true converts those gestures to pages; false keeps native scrolling. Both modes use the same smooth native scroll function and current position, including after wheel scrolling. The preference never disables keyboard paging.
