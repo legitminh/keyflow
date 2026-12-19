@@ -25,6 +25,8 @@ export { default as BoundedText } from './components/BoundedText.svelte';
 export { default as Indent } from './components/Indent.svelte';
 export { default as Heading } from './components/Heading.svelte';
 export { default as Image } from './components/Image.svelte';
+export { default as PanesBrowser } from './components/PanesBrowser.svelte';
+export { pane_rows, pane_size, PANE_MIN, PANE_MAX, type Pane, type PlacedPane } from './panes.js';
 export { default as Document } from './components/scroll/vertical/Document.svelte';
 export { default as Camera } from './components/scroll/vertical/Camera.svelte';
 export { default as ScrollIndicator } from './components/scroll/vertical/ScrollIndicator.svelte';

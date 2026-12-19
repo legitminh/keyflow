@@ -1,6 +1,6 @@
 ---
 name: keyflow-ui-design
-description: UI design guidelines for keyboard-first websites built with Keyflow (@legitminh/keyflow, Svelte 5). Use when designing, building, reviewing or testing any Keyflow page or app: keypath (shortcut label) defaults per device, which button component to use, modifier shortcuts (⌘/Ctrl chords, hold layers, entry/exit/hold effects, shortcut sheets shown while a modifier is held), menus and submenus as stacked pages, list design styles (array editor with toolbar, array selection, array searchable selection), formatted fields with units, page width, Back/return paths, persistent theme and box-size settings, and verifying that a site is fully keyboard navigable.
+description: UI design guidelines for keyboard-first websites built with Keyflow (@legitminh/keyflow, Svelte 5). Use when designing, building, reviewing or testing any Keyflow page or app: keypath (shortcut label) defaults per device, which button component to use, modifier shortcuts (⌘/Ctrl chords, hold layers, entry/exit/hold effects, shortcut sheets shown while a modifier is held), menus and submenus as stacked pages, list design styles (array editor with toolbar, array selection, array searchable selection, panes browser for images), formatted fields with units, page width, Back/return paths, persistent theme and box-size settings, and verifying that a site is fully keyboard navigable.
 ---
 
 # Keyflow UI design
@@ -334,6 +334,27 @@ Result keypaths change as the list is filtered; the fixed `/` and Enter are the 
 Each result may carry a `?` on its left, as in array selection, when items need explaining before they are chosen. Tags can overlap: a game may be both `drawing` and `guessing`.
 
 Examples: chaos.gallery's game type menu, nha.code's song menu (`src/lib/sheet/SongMenu.svelte`, a `SubKeyframe`) and the siêw việt home page (`src/lib/sv/IntroPage.svelte` in sieuviet.site, a page).
+
+### Panes browser
+
+When the items are pictures (image search results, photos, thumbnails, layouts), show them as 2D panes with `PanesBrowser`, like an image search, instead of rows of titles:
+
+1. **Only the picture and its keypath.** No captions, titles or credits on the pane; the pane's `label` is its accessible name. Put details on the page that choosing opens.
+2. **Justified rows.** Panes keep their order and fill each row; each row shares one height. Every pane's width and height stay between 6 and 12 grid cells (`min`, `max`); pictures crop to cover their pane. The last row is not stretched.
+3. **Choosing a pane** calls `onchoose(pane)`. Mark the current one with `selected`.
+4. Panes are positional buttons: only fully visible panes have keypaths, so scrolling brings new ones into reach.
+5. Above the browser, use the search box and tags from array searchable selection when the set is searchable.
+
+```svelte
+<script lang="ts">
+  import { PanesBrowser, type Pane } from '@legitminh/keyflow';
+  let { results, choose }: { results: Pane[]; choose: (pane: Pane) => void } = $props();
+</script>
+
+<PanesBrowser panes={results} onchoose={choose} label="image results" />
+```
+
+A pane is `{ id, width, height, label, src? }`; only `width / height` matters for layout. Pass a `pane` snippet to draw something other than an image. For one picture shown whole (a floating reference, a preview), `pane_size(width, height, 12 * min_box.value)` keeps its aspect with the longer side at 12 cells.
 
 ## 4. There is always a way back
 
