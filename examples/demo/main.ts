@@ -18,6 +18,7 @@ import HorizontalDemo from './HorizontalDemo.svelte';
 import ViewportsDemo from './ViewportsDemo.svelte';
 import RegressionsDemo from './RegressionsDemo.svelte';
 import PanesDemo from './PanesDemo.svelte';
+import RepeatDemo from './RepeatDemo.svelte';
 const component = window.location.pathname === '/scrollframes' ? ScrollFramesDemo
   : window.location.pathname === '/flow' ? App
   : window.location.pathname === '/stack' ? StackDemo
@@ -36,5 +37,6 @@ const component = window.location.pathname === '/scrollframes' ? ScrollFramesDem
   : window.location.pathname === '/regressions' ? RegressionsDemo
   : window.location.pathname === '/text' ? TextDemo
   : window.location.pathname === '/panes' ? PanesDemo
+  : window.location.pathname === '/repeat' ? RepeatDemo
   : window.location.pathname === '/static' ? StaticDemo : StackDemo;
 mount(component, { target: document.getElementById('app')! });

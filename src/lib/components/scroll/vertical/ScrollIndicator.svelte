@@ -5,6 +5,7 @@
   import type { ScrollKeys } from '../../../scroll.js';
   import StaticButton from '../../StaticButton.svelte';
   import Button from '../../Button.svelte';
+  import Icon from '../../Icon.svelte';
   import { observe_viewports, usable_viewport } from '../../../viewport.js';
   let element = $state<HTMLDivElement>();
   $effect(() => {
@@ -32,19 +33,21 @@
   // A horizontal viewport pages right and left.
   const forward = $derived(camera.axis === 'horizontal' ? '→' : '↓');
   const back = $derived(camera.axis === 'horizontal' ? '←' : '↑');
+  const forwardIcon = $derived(camera.axis === 'horizontal' ? 'arrow-right' : 'arrow-down');
+  const backIcon = $derived(camera.axis === 'horizontal' ? 'arrow-left' : 'arrow-up');
 </script>
 
 {#if keys !== false && camera.viewport_pixels > 0 && camera.world_pixels > camera.viewport_pixels + 1}
   <div class="scroll" data-keyflow-scroll-controls bind:this={element}>
     {#if keys.down !== undefined}
-      <StaticButton keys={keys.down} on_close={() => page_down(camera)}>{forward}</StaticButton>
+      <StaticButton keys={keys.down} on_close={() => page_down(camera)}><Icon name={forwardIcon} label={forward} /></StaticButton>
     {:else}
-      <Button on_close={() => page_down(camera)} priority={-2}>{forward}</Button>
+      <Button on_close={() => page_down(camera)} priority={-2}><Icon name={forwardIcon} label={forward} /></Button>
     {/if}
     {#if keys.up !== undefined}
-      <StaticButton keys={keys.up} on_close={() => page_up(camera)}>{back}</StaticButton>
+      <StaticButton keys={keys.up} on_close={() => page_up(camera)}><Icon name={backIcon} label={back} /></StaticButton>
     {:else}
-      <Button on_close={() => page_up(camera)} priority={-1}>{back}</Button>
+      <Button on_close={() => page_up(camera)} priority={-1}><Icon name={backIcon} label={back} /></Button>
     {/if}
   </div>
 {/if}

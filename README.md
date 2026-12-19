@@ -374,6 +374,14 @@ Run `pnpm demo` and visit `/static` for static sequences, OS previews and dynami
 
 `Image` keeps the original defaults: automatic width and height, `maxWidth="75vw"`, `maxHeight="75vh"`, and `fit="contain"`. Use `width` and `height` (CSS lengths or pixel numbers), `maxWidth`, `maxHeight`, and `fit` to adapt the layout. Native image attributes such as `loading`, `srcset`, `sizes`, and `class` are forwarded. Supply `href` for the image source and `alt` for accessible text. Images register with `must_view` so lockstep paging avoids splitting them when possible.
 
+### Hold to repeat and icons
+
+`repeat` makes a button a continuous setter: it acts as the press begins and keeps acting while it is held, by key or pointer, and a tap still acts once. `Icon` draws common line icons (arrows, chevrons, plus, minus, x, check, reset, search, image, upload, trash, crop, settings). See [hold to repeat](docs/interactions.md#hold-to-repeat) and `/repeat`.
+
+```svelte
+<Button repeat on_close={() => zoom(1.1)}><Icon name="plus" label="zoom in" /></Button>
+```
+
 ### Panes browser
 
 `PanesBrowser` shows 2D panes, usually images, in justified rows like an image search: each pane is a button with only its picture and its keypath, rows fill the width and share a height, and every pane's width and height stay within 6–12 grid cells (`min`, `max`, in cells). Pictures crop to cover their pane; the last row is not stretched. `onchoose(pane)` runs when a pane is chosen, and `selected` marks one.
