@@ -313,7 +313,8 @@
   /* Overlay: a page stacked over the page. Only vertical scrolling, never wider than the viewport. */
   :global(.subkeyframe-overlay) { position: fixed; inset: 0; z-index: 1000; display: flex; justify-content: center; align-items: flex-start;
     box-sizing: border-box; overflow: hidden; background: var(--background, #fff); overscroll-behavior: contain; }
-  :global(.subkeyframe-overlay > .subkeyframe-panel) { width: min(100%, 40rem); max-width: 100%; border: 0; overflow-x: hidden;
+  /* As wide as the viewport up to the page width (`--keyflow-page-width`), then centered. */
+  :global(.subkeyframe-overlay > .subkeyframe-panel) { width: min(100%, var(--keyflow-page-width, 40rem)); max-width: 100%; border: 0; overflow-x: hidden;
     padding: calc(var(--min-box, 48px) / 2); }
   :global(.subkeyframe-overlay .subkeyframe-title) { margin: 0; font-weight: 700; }
   :global(.subkeyframe-overlay .subkeyframe-items button) { width: 100%; white-space: normal; overflow-wrap: anywhere; }

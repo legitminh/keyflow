@@ -1,6 +1,6 @@
 ---
 name: keyflow-ui-design
-description: UI design guidelines for keyboard-first websites built with Keyflow (@legitminh/keyflow, Svelte 5). Use when designing, building, reviewing or testing any Keyflow page or app: keypath (shortcut label) defaults per device, which button component to use, modifier shortcuts (⌘/Ctrl chords, hold layers, entry/exit/hold effects, shortcut sheets shown while a modifier is held), menus and submenus as stacked pages, searchable collections (search box, tags and a results list), Back/return paths, persistent theme and box-size settings, and verifying that a site is fully keyboard navigable.
+description: UI design guidelines for keyboard-first websites built with Keyflow (@legitminh/keyflow, Svelte 5). Use when designing, building, reviewing or testing any Keyflow page or app: keypath (shortcut label) defaults per device, which button component to use, modifier shortcuts (⌘/Ctrl chords, hold layers, entry/exit/hold effects, shortcut sheets shown while a modifier is held), menus and submenus as stacked pages, list design styles (array editor with toolbar, array selection, array searchable selection), formatted fields with units, page width, Back/return paths, persistent theme and box-size settings, and verifying that a site is fully keyboard navigable.
 ---
 
 # Keyflow UI design
@@ -146,7 +146,7 @@ Rules:
 
 A menu is not a small popover. By default a menu:
 
-1. **Fills the horizontal space**: it spans the full viewport width, wraps long labels, and never scrolls horizontally.
+1. **Fills the horizontal space up to the page width**: it spans the viewport up to `--keyflow-page-width` (default `40rem`), then centers; it wraps long labels and never scrolls horizontally.
 2. **Scrolls vertically** on its own, with its own paging keys and scroll position, independent of the page behind it.
 3. **Acts as a new page**: it covers the page, masks the page's shortcuts and clicks, and shows the menu's label as its title.
 4. **Works the same at every depth**: a submenu is another page stacked on top, with no limit on depth.
@@ -180,6 +180,17 @@ Configuration:
 | `children(menu)` | custom controls inside the page (`menu.exit()`, `menu.select(item)`) |
 | `bind:open`, `bind:this` | programmatic `enter()` / `exit()` / `toggle()` |
 
+### Page width
+
+Text screens (pages, menus, settings, lobbies, dialogs that read like pages) fill the viewport width up to one page width and center beyond it. Set the width once for the app through `--keyflow-page-width` and size your own page columns from the same variable, so menus and pages line up:
+
+```css
+:root { --keyflow-page-width: calc(var(--min-box) * 30); }
+.page { width: 100%; max-width: var(--keyflow-page-width); margin: 0 auto; }
+```
+
+Non-text screens (drawing canvases, maps, games, video) take the full viewport instead. Do not cap text screens at a narrower card width, and do not stretch text past the page width on wide monitors.
+
 For full-screen states that are not lists (dialogs, editors, pickers), use the same model by hand: one `InputFrame` per state, `input_frame_manager.push(frame)` to open, and `pop()` to return. Stack order is independent of DOM nesting.
 
 ```svelte
@@ -192,7 +203,73 @@ For full-screen states that are not lists (dialogs, editors, pickers), use the s
 
 If a fixed or sticky element (a virtual keyboard dock, a nav bar) overlays content, Keyflow detects it. Mark absolutely positioned overlays with `use:scroll_obstruction` so menus and paging stay clear of them.
 
-### A searchable collection
+### List design styles
+
+Three styles cover lists. Pick by what the user does with the list:
+
+| The user... | Style |
+| --- | --- |
+| edits a list: adds, changes, removes entries | array editor with toolbar |
+| picks one of a known set that fits a few screens | array selection |
+| picks one of many, or by kind | array searchable selection |
+
+They nest: the editor's insert and edit tools open an array selection (or a searchable one) to choose the entry.
+
+### Array editor with toolbar
+
+A list the user edits is shown as plain content until they pick a tool. A toolbar above the list holds the tools, and the list becomes interactive for the chosen tool only:
+
+1. **Toolbar** (`role="toolbar"`, labelled after the list): one toggling `Button` per tool, `insert`, `edit`, `remove`, with the active one marked `✓` in its text and `aria-pressed`. List-wide actions (reset, clear, import) go in the same toolbar as plain buttons.
+2. **One tool at a time.** Picking a tool turns the others off; picking it again, or Escape, turns it off. The tool stays on after each use, so several entries can be removed or changed in a row.
+3. **No tool: visuals only.** Entries are text with their position number and no keypaths, so a long list costs no shortcuts and nothing changes by accident.
+4. **insert**: a `+` button appears in each gap, before the first entry, between entries and after the last. Choosing one opens the selection for the new entry and inserts it there.
+5. **edit**: every entry becomes a button that opens the selection with the current choice marked `✓`; choosing replaces the entry.
+6. **remove**: every entry becomes a button that removes it at once (say `remove <entry>` in its accessible name).
+7. **Show what the tool does** in one line under the toolbar while a tool is on (`choose a gap to insert a role`), and the count and limit (`12 of 40`). Hide insert at the limit.
+8. **Read-only viewers** (not the owner, not the host) see the list without the toolbar.
+
+Help (`?`) for entries belongs in the selection and in a summary of what is in effect, not on every editable row.
+
+```svelte
+<script lang="ts">
+  import { Button } from '@legitminh/keyflow';
+  type Tool = 'insert' | 'edit' | 'remove';
+  let { list, set, pick }: { list: string[]; set: (next: string[]) => void; pick: (current: string | undefined, done: (item: string) => void) => void } = $props();
+  let tool = $state<Tool>();
+  const toggle = (next: Tool) => tool = tool === next ? undefined : next;
+</script>
+
+<div role="toolbar" aria-label="list tools">
+  {#each ['insert', 'edit', 'remove'] as const as name}
+    <Button on_close={() => toggle(name)}>{name}{tool === name ? ' ✓' : ''}</Button>
+  {/each}
+</div>
+<ol>
+  {#each list as item, i}
+    {#if tool === 'insert'}<li><Button on_close={() => pick(undefined, (next) => set(list.toSpliced(i, 0, next)))}>+</Button></li>{/if}
+    <li>
+      {#if tool === 'edit'}<Button on_close={() => pick(item, (next) => set(list.with(i, next)))}>{item}</Button>
+      {:else if tool === 'remove'}<Button on_close={() => set(list.toSpliced(i, 1))}>{item}</Button>
+      {:else}{item}{/if}
+    </li>
+  {/each}
+  {#if tool === 'insert'}<li><Button on_close={() => pick(undefined, (next) => set([...list, next]))}>+</Button></li>{/if}
+</ol>
+```
+
+Bind Escape to turn the tool off (a `StaticButton keys="esc"` mounted only while a tool is on, or the screen's own exit when the editor is its own page).
+
+### Array selection
+
+Choosing one entry from a known set that fits a few screens (an inventory of roles, brushes, colors): a menu page (`SubKeyframe` `children`) with a vertical, scrollable list, one row per option:
+
+1. **`?` first**: a round help button on the left of each row opens what the option does, as another page on top. It keeps its keypath like any button.
+2. **Then the choice**: a `Button` with the option's icon and name, and the current choice marked `✓`. Choosing it applies and closes the page (`menu.exit()`).
+3. One short muted line under the name may tell similar options apart (team, cost). Keep the collection's own order.
+
+When the set outgrows a few screens or has kinds worth filtering, use array searchable selection instead.
+
+### Array searchable selection
 
 When the user picks one thing out of many (songs, tutorials, articles, projects) and the list outgrows a screen, use this pattern in place of nested menus. Every item stays one search away, and the same screen works for browsing. It is either the page itself (a home page that is a collection of guides) or the `children` of a `SubKeyframe` (a song picker).
 
@@ -254,7 +331,9 @@ Matching:
 
 Result keypaths change as the list is filtered; the fixed `/` and Enter are the stable route. In a `SubKeyframe`, pass `disabled={!menu.active}` to the buttons and call `menu.exit()` after choosing.
 
-Examples: nha.code's song menu (`src/lib/sheet/SongMenu.svelte`, a `SubKeyframe`) and the siêw việt home page (`src/lib/sv/IntroPage.svelte` in sieuviet.site, a page).
+Each result may carry a `?` on its left, as in array selection, when items need explaining before they are chosen. Tags can overlap: a game may be both `drawing` and `guessing`.
+
+Examples: chaos.gallery's game type menu, nha.code's song menu (`src/lib/sheet/SongMenu.svelte`, a `SubKeyframe`) and the siêw việt home page (`src/lib/sv/IntroPage.svelte` in sieuviet.site, a page).
 
 ## 4. There is always a way back
 
@@ -310,7 +389,8 @@ Rules:
 
 - **Lowercase interface text**: labels, buttons, headings, menu items, messages. Keep case only for data (file names, flags, user input).
 - **No hidden mouse-only actions**: every action is a Keyflow control, so it has a keypath and works from the keyboard and from touch.
-- **Text entry** uses `TextBox`, `LineTextBox` or `NumberBox`. Entry has a shortcut; Escape (and Shift+Enter for multi-line) exits back to the page frame. Clicking or tapping outside finishes editing too; leave that on. A number or name that a slider changes gets `resizePause`, so it cannot push the slider around while it is dragged.
+- **Text entry** uses `TextBox`, `LineTextBox`, `NumberBox` or `FormattedBox`. Entry has a shortcut; Escape (and Shift+Enter for multi-line) exits back to the page frame. Clicking or tapping outside finishes editing too; leave that on. A number or name that a slider changes gets `resizePause`, so it cannot push the slider around while it is dragged.
+- **Formatted fields**: a value with a unit or a display form is stored as data and parsed when editing ends. Give numbers their unit through the field (`NumberBox unit="s"` shows `30 s`, edits `30`, accepts `30s`), and other values through a `Formatter` on `FormattedBox` (`format`, `parse`, `edit`). Do not write the unit as a separate label beside the field, and do not save unparsed text.
 - **Sliders** use `HorizontalSlider` / `VerticalSlider` (persistent buttons) by default.
 - **Paging**: keep the `Document` up/down controls and always give them fixed keys (see "Scroll keys are fixed" below). Wrap blocks that should not be split across pages in `use:must_view`.
 

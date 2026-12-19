@@ -1,5 +1,7 @@
 :root {
   --min-box: 48px;
+  /* Text pages and menus fill the viewport up to this width, then center. Canvases and other non-text screens use the full viewport. */
+  --keyflow-page-width: 40rem;
   --font-sans: var(--font-geist-sans);
   /* Legacy alias for the text font; set fonts with set_text_font or --keyflow-text-font. */
   --font-mono: var(--keyflow-text-font, 'Noto Sans Mono', ui-monospace, monospace);

@@ -173,7 +173,7 @@ The public `f(b, h, i)` / `distribute_color()` function generates unique ordered
 
 ### Single-line text and numbers
 
-`LineTextBox` (also available as `TextBox singleLine`) is a keyboard-entered one-line field: Enter exits and line breaks become spaces. `NumberBox` adds parsing, clamping and step snapping on commit, plus ArrowUp/ArrowDown nudges while editing. See [TextBox](docs/textbox.md#single-line-text-and-numbers).
+`LineTextBox` (also available as `TextBox singleLine`) is a keyboard-entered one-line field: Enter exits and line breaks become spaces. `NumberBox` adds parsing, clamping and step snapping on commit, plus ArrowUp/ArrowDown nudges while editing. See [TextBox](docs/textbox.md#single-line-text-and-numbers). `NumberBox unit="s"` shows `30 s` and accepts typed units; `FormattedBox` shows any value through a `Formatter` (`format`, `parse`, `edit`) and parses the draft before saving it. See [formatted fields](docs/textbox.md#formatted-fields). Overlay menus fill the viewport up to `--keyflow-page-width` (default `40rem`) and center.
 
 ### Bounded text
 

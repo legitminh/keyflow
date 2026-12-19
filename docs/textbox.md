@@ -209,3 +209,30 @@ The flick-alpha Escape key replaces the former semicolon slot: tap Escape exits,
 ```
 
 `LineTextBox` accepts TextBox props except `singleLine`, `rows` and `wrap`, and exposes the same `TextBoxController` (`enter()`, `exit()`, `edit()`). Both line and numeric fields keep TextBox's entry and exit triggers, automatic shortcuts and exit options. Enter always exits single-line and numeric fields, including when `exitOnShiftEnter={false}`. Set `--textbox-width` (or NumberBox's `width`) to size the editing field. Pass `autoSelectAllContent` to select the current text or number on entry, so a new value can be typed without deleting the old one first.
+
+## Formatted fields
+
+A formatted field stores a value and shows it as text. When editing ends the draft goes through a parser before it is saved, and the saved value is shown formatted again, so a number of seconds confirmed as `30` reads `30 s`.
+
+- `NumberBox unit="s"` shows `30 s`, edits the bare `30`, and accepts `30`, `30s` or `30 S` (the unit is matched without case). The unit is also shown after an edit that leaves the number unchanged.
+- `NumberBox format` / `parse` replace the display and the parser, e.g. `format={(v) => v ? `${v} s` : 'off'}` with `parse={(t) => t.trim() === 'off' ? 0 : parse_number(t, 's')}`. The parsed number is still clamped and snapped.
+- `FormattedBox` is a single-line field for any value type, driven by a `Formatter<T>`: `format(value)` while not editing, `edit(value)` (default `format`) on entry, and `parse(text)` when editing ends. `parse` returns `undefined` for text that does not parse, and the edit reverts.
+- `unit_formatter(unit, { space, digits })` is a `Formatter<number>` for a number with a unit; `parse_number(text, unit)` is its parser.
+
+```svelte
+<script lang="ts">
+  import { FormattedBox, NumberBox, unit_formatter, type Formatter } from '@legitminh/keyflow';
+  let seconds = $state(30), delay = $state(250), tags = $state(['red', 'blue']);
+  const ms = unit_formatter('ms', { space: false });
+  const list: Formatter<string[]> = {
+    format: (value) => value.join(', '),
+    parse: (text) => text.split(',').map((tag) => tag.trim()).filter(Boolean)
+  };
+</script>
+
+<NumberBox bind:value={seconds} min={0} max={600} step={5} unit="s" label="round seconds" />
+<FormattedBox bind:value={delay} formatter={ms} label="delay" />
+<FormattedBox bind:value={tags} formatter={list} label="tags" equals={(a, b) => a.join() === b.join()} />
+```
+
+`FormattedBox` takes the `TextBox` props that `LineTextBox` takes, plus `onchange(value)`, `equals` (default `Object.is`) and `width`.

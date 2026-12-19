@@ -253,6 +253,38 @@ test('LineTextBox commits on Enter; NumberBox clamps, snaps, nudges and reverts 
   await expect(values).toHaveText('Sketch|13');
 });
 
+test('formatted fields show their unit after confirming and accept typed units', async ({ page }) => {
+  await page.goto('/controls');
+  const values = page.getByLabel('Formatted values');
+  const seconds = page.getByRole('button', { name: 'Unit seconds', exact: true });
+  await expect(seconds).toContainText('30 s');
+  await seconds.click();
+  const field = page.getByRole('textbox', { name: 'Unit seconds', exact: true });
+  await expect(field).toHaveValue('30');
+  await field.press('ControlOrMeta+a'); await page.keyboard.type('47s');
+  await page.keyboard.press('Enter');
+  await expect(values).toHaveText('45|250');
+  await expect(seconds).toContainText('45 s');
+  // Confirming without a change still shows the unit.
+  await seconds.click();
+  await page.keyboard.press('Enter');
+  await expect(seconds).toContainText('45 s');
+  const delay = page.getByRole('button', { name: 'Formatted delay', exact: true });
+  await expect(delay).toContainText('250ms');
+  await delay.click();
+  const delayField = page.getByRole('textbox', { name: 'Formatted delay', exact: true });
+  await expect(delayField).toHaveValue('250');
+  await delayField.press('ControlOrMeta+a'); await page.keyboard.type('120 MS');
+  await page.keyboard.press('Enter');
+  await expect(values).toHaveText('45|120');
+  await expect(delay).toContainText('120ms');
+  await delay.click();
+  await delayField.press('ControlOrMeta+a'); await page.keyboard.type('soon');
+  await page.keyboard.press('Enter');
+  await expect(values).toHaveText('45|120');
+  await expect(delay).toContainText('120ms');
+});
+
 test('autoSelectAllContent selects the whole text on entry in every textbox kind; the default keeps the caret at the end', async ({ page }) => {
   await page.goto('/controls');
   const values = page.getByLabel('Field values');

@@ -2,13 +2,14 @@
   import { onDestroy } from 'svelte';
   import {
     Keyflow, Document, Button, ButtonPositional, Interactable, StaticButton,
-    HoverButton, HoverButtonPositional, TextBox, LineTextBox, NumberBox, InputFrame,
+    HoverButton, HoverButtonPositional, TextBox, LineTextBox, NumberBox, FormattedBox, unit_formatter, InputFrame,
     create_input_frame, input_frame_manager, type TextBoxController, type Shortcut, type TextInputMethod
   } from '../../src/lib/index.js';
   import '../../src/lib/styles.css';
 
   let textbox = $state<TextBoxController>();
-  let title = $state('Ink'), amount = $state(25);
+  let title = $state('Ink'), amount = $state(25), seconds = $state(30), delay = $state(250);
+  const ms = unit_formatter('ms', { space: false });
   let value = $state('');
   let entryMode = $state('external');
   let exitTrigger = $state<Shortcut>('escape');
@@ -111,6 +112,11 @@
         <TextBox bind:value={composed} label="Select-all notes" autoSelectAllContent />
         <LineTextBox bind:value={title} label="Select-all title" autoSelectAllContent />
         <NumberBox bind:value={amount} min={0} max={100} step={0.5} label="Select-all quantity" format={(v) => `${v} units`} autoSelectAllContent />
+      </div>
+      <div class="controls" role="group" aria-label="Formatted fields">
+        <NumberBox bind:value={seconds} min={0} max={600} step={5} unit="s" label="Unit seconds" />
+        <FormattedBox bind:value={delay} formatter={ms} label="Formatted delay" />
+        <span aria-label="Formatted values">{seconds}|{delay}</span>
       </div>
       <div data-keyflow-textbox-keep-open>
         <button type="button" onclick={() => linebox?.enter()}>Open title via API</button>

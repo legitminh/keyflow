@@ -1,17 +1,18 @@
 <!--
   Numeric single-line TextBox. The draft text is validated when editing ends (Enter, the exit trigger,
   an outside click, or the controller's exit()): it is parsed, clamped to [min, max], snapped to `step`, and written to
-  `value`; unparsable drafts revert. While editing, physical ArrowUp/ArrowDown nudge by one step.
+  `value`; unparsable drafts revert. While not editing the field shows `format(value)`, or the number and its `unit`. While editing, physical ArrowUp/ArrowDown nudge by one step.
 -->
 <script lang="ts">
   import TextBox from './TextBox.svelte';
   import type { Shortcut } from '../shortcuts.js';
   import type { TextBoxController } from '../textbox.js';
   import { snap_to_step } from '../slider.js';
+  import { parse_number } from '../formatter.js';
 
   let { value = $bindable(0), min = -Infinity, max = Infinity, step = 1, digits, label = 'number', enterTrigger, exitTrigger = 'escape',
     priority = 0, showEntry = true, disabled = false, exitOnClickOutside = true, exitOnShiftEnter = true, autoSelectAllContent = false, resizePause = false,
-    width = '8ch', format, onchange, class: className = '' }: {
+    width = '8ch', unit, format, parse, onchange, class: className = '' }: {
     value?: number; min?: number; max?: number; step?: number;
     /** Fraction digits shown; defaults to those of `step`. */
     digits?: number;
@@ -26,8 +27,12 @@
     resizePause?: boolean;
     /** CSS width of the editing field. */
     width?: string;
-    /** Custom display text, e.g. `(v) => v + ' px'`. Editing always shows the bare number. */
+    /** A unit shown after the number (`30 s`) and accepted after typed numbers (`30s`, `30 s`). Editing shows the bare number. */
+    unit?: string;
+    /** Custom display text, e.g. `(v) => v ? v + ' s' : 'off'`; overrides `unit` for display. Editing shows the bare number. */
     format?: (value: number) => string;
+    /** Custom parsing of typed text (e.g. `'off'` → 0), before clamping and snapping; `undefined` reverts. Defaults to a number with an optional `unit`. */
+    parse?: (text: string) => number | undefined;
     onchange?: (value: number) => void;
     class?: string;
   } = $props();
@@ -54,19 +59,21 @@
   function read(text: string) {
     const trimmed = text.trim();
     if (trimmed === written.text) return written.number;
-    return trimmed === '' ? NaN : Number(trimmed.replace(',', '.'));
+    return (parse ? parse(trimmed) : parse_number(trimmed, unit)) ?? NaN;
   }
+  /** What the field shows while not editing. */
+  const display = (n: number) => format ? format(n) : unit && Number.isFinite(n) ? `${show(n)} ${unit}` : show(n);
   const clampSnap = (n: number) => snap_to_step(n, min, max, step > 0 ? step : 1);
   function commit(text: string) {
     editing = false;
     const parsed = read(text);
-    if (!Number.isFinite(parsed)) { draft = show(value); return; }
+    if (!Number.isFinite(parsed)) { draft = display(value); return; }
     const next = clampSnap(parsed);
-    draft = show(next);
+    draft = display(next);
     if (next !== value) { value = next; onchange?.(next); }
   }
   // Keep the visible text in sync with outside changes while not editing.
-  $effect(() => { const current = value; if (!editing) draft = format ? format(current) : show(current); });
+  $effect(() => { const current = value; if (!editing) draft = display(current); });
 
   export async function enter() { await box?.enter(); }
   export async function exit() { await box?.exit(); }
