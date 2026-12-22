@@ -68,6 +68,10 @@ Controls mounted while their layer is held register immediately and keep the lay
 
 While a layer is held, `StaticButtonDisplay` shows the held keys as entered on every binding in the layer, and the hold binding itself as complete.
 
+## Several keys at once
+
+One-key holds on ordinary keys run side by side: with `w`, `a`, `s` and `d` each bound with `fire="hold"`, holding `w` and then `d` holds both, and either can end first. This is for continuous movement. A hold with bindings under it (`HoldLayer keys="mod"`) is a layer as described above, and other shortcuts still wait until the first hold ends.
+
 ## Platform notes
 
 - `mod`, `ctrl` and `primary` map to ⌘ on macOS and Control elsewhere; `command`/`meta`, `control`, `alt`/`option` and `shift` are literal. `input_platform` and `get_input_platform()` give the resolved platform, and `format_shortcut(keys, platform)` its labels.

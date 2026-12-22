@@ -81,6 +81,11 @@ export class StaticInputManager {
   readonly progress = writable<StaticProgress>(idle);
   private root = node(0);
   private path: Step[] = [];
+  /**
+   * Plain one-key holds pressed while another hold is down (w then d to move diagonally). They run beside
+   * the path instead of extending it, so any number can be held and released in any order.
+   */
+  private beside = new Map<string, { key: string; node: Node }>();
   /** Modifiers held outside the path: they keep chords like ⇧⌘Z from matching ⌘Z. */
   private stray = new Map<string, string>();
   private bindings = new Map<StaticInputToken, Binding>();
@@ -176,7 +181,17 @@ export class StaticInputManager {
       cursor = next;
     }
     this.path = kept;
+    const beside = [...this.beside];
+    const ended: Node[] = [];
+    for (const [identity, step] of beside) {
+      const next = this.plain_hold(step.key);
+      if (next) {
+        for (const hold of next.holds) if (!step.node.holds.includes(hold)) input_token_interaction(hold).enter({ source: 'keyboard', key: step.key });
+        this.beside.set(identity, { key: step.key, node: next });
+      } else { this.beside.delete(identity); ended.push(step.node); }
+    }
     this.publish();
+    for (const target of ended) this.exit(target, 'reset');
     for (const step of previous.slice(kept.length).reverse()) this.exit(step.node, 'reset');
     // A hold binding mounted while its keys are held starts held.
     for (const [index, step] of kept.entries()) {
@@ -191,7 +206,12 @@ export class StaticInputManager {
    * that do not release keys (clicking a control while holding a modifier).
    */
   reset = (reason: InteractionExitReason = 'reset', original_event?: Event, keep_held = false) => {
-    if (!keep_held) this.stray.clear();
+    if (!keep_held) {
+      this.stray.clear();
+      const beside = [...this.beside.values()];
+      this.beside.clear();
+      for (const step of beside) this.exit(step.node, reason, original_event);
+    }
     this.truncate(keep_held ? this.layer_length() : 0, reason, original_event);
   };
 
@@ -203,6 +223,12 @@ export class StaticInputManager {
   }
 
   private held(step: Step) { return (modifiers.has(step.key) && !step.latched) || step.node.holds.length > 0; }
+
+  /** A root binding that is only a hold on one ordinary key, with nothing bound under it. */
+  private plain_hold(key: string) {
+    const next = modifiers.has(key) ? undefined : this.root.children.get(key);
+    return next && next.holds.length && !next.children.size ? next : undefined;
+  }
 
   /** Length of the path up to and including the deepest held layer. */
   private layer_length(before = this.path.length) {
@@ -265,6 +291,7 @@ export class StaticInputManager {
   keydown(event: KeyEvent): boolean {
     const key = normalize_event_key(event.key);
     const identity = event.code || key;
+    if (this.beside.has(identity)) return true;
     if (event.repeat) return this.path.some((step) => step.down && step.identity === identity);
     if (!modifiers.has(key) && this.command_held(event)) this.release_swallowed(event);
     if (this.path.some((step) => step.down && step.identity === identity)) return true;
@@ -275,13 +302,21 @@ export class StaticInputManager {
       this.truncate(this.layer_length(), 'reset', event.original_event);
       next = this.cursor.children.get(key);
     }
+    const details = { source: event.source ?? 'keyboard', key: event.key, code: event.code, original_event: event.original_event } as const;
+    if (!next && !this.blocked(key) && this.path.length && this.path.every((step) => step.down && this.plain_hold(step.key) === step.node)) {
+      const hold = this.plain_hold(key);
+      if (hold) {
+        this.beside.set(identity, { key, node: hold });
+        for (const token of hold.holds) input_token_interaction(token).enter(details);
+        return true;
+      }
+    }
     if (!next) {
       if (modifiers.has(key)) this.stray.set(identity, key);
       return false;
     }
     this.path = [...this.path, { key, identity, node: next, down: true, latched: event.source === 'virtual' }];
     this.publish();
-    const details = { source: event.source ?? 'keyboard', key: event.key, code: event.code, original_event: event.original_event } as const;
     for (const hold of next.holds) input_token_interaction(hold).enter(details);
     const token = next.token;
     if (token) {
@@ -298,6 +333,12 @@ export class StaticInputManager {
     const key = normalize_event_key(event.key);
     const identity = event.code || key;
     if (this.stray.delete(identity)) return false;
+    const beside = this.beside.get(identity);
+    if (beside) {
+      this.beside.delete(identity);
+      this.exit(beside.node, 'completed', event.original_event);
+      return true;
+    }
     let released = false;
     // Releasing Command releases the keys held with it, whose own keyup never arrives on macOS.
     if (key === 'meta' && this.command_held(event)) {

@@ -398,3 +398,32 @@ test('default fire: chords press, sequences release', async () => {
   assert.equal(default_static_fire(['shift']), 'release');
   assert.equal(default_static_fire(['escape', 'a']), 'release');
 });
+
+test('plain holds run side by side and end in any order', () => {
+  const manager = new StaticInputManager();
+  manager.configure('mac');
+  const held = new Set();
+  const cleanups = ['w', 'a', 'd'].map((key) => manager.register(create_static_token(() => assert.fail('holds never run on_close'), {
+    on_pressed_down: () => held.add(key), on_pressed_up: () => held.delete(key)
+  }), key, { fire: 'hold' }));
+  let other = 0;
+  manager.register(create_static_token(() => other++), 'x');
+  manager.keydown(event('w')); manager.keydown(event('d'));
+  assert.deepEqual([...held], ['w', 'd']);
+  assert.equal(manager.keydown(event('d', { repeat: true })), true, 'key repeat is consumed');
+  assert.deepEqual([...held], ['w', 'd']);
+  manager.keyup(event('w'));
+  assert.deepEqual([...held], ['d'], 'the first hold can end first');
+  manager.keydown(event('a'));
+  assert.deepEqual([...held].sort(), ['a', 'd']);
+  manager.reset('blur');
+  assert.equal(held.size, 0, 'losing focus ends every hold');
+  manager.keyup(event('a')); manager.keyup(event('d'));
+  manager.keydown(event('x')); manager.keyup(event('x'));
+  assert.equal(other, 1);
+  manager.keydown(event('w')); manager.keydown(event('d'));
+  cleanups[2]();
+  assert.deepEqual([...held], ['w'], 'unregistering ends its hold');
+  manager.keyup(event('w'));
+  assert.equal(held.size, 0);
+});
