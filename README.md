@@ -376,7 +376,7 @@ Run `pnpm demo` and visit `/static` for static sequences, OS previews and dynami
 
 ### Hold to repeat and icons
 
-`repeat` makes a button a continuous setter: it acts as the press begins and keeps acting while it is held, by key or pointer, and a tap still acts once. `Icon` draws common line icons (arrows, chevrons, plus, minus, x, check, reset, search, image, upload, trash, crop, settings). See [hold to repeat](docs/interactions.md#hold-to-repeat) and `/repeat`.
+`repeat` makes a button a continuous setter: it acts as the press begins and keeps acting while it is held, by key or pointer, and a tap still acts once. `Icon` draws common line icons (arrows, chevrons, plus, minus, x, check, reset, search, image, upload, trash, crop, layers, settings). See [hold to repeat](docs/interactions.md#hold-to-repeat) and `/repeat`.
 
 ```svelte
 <Button repeat on_close={() => zoom(1.1)}><Icon name="plus" label="zoom in" /></Button>

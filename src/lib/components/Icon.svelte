@@ -1,6 +1,6 @@
 <!--
   A common line icon (arrows, chevrons, plus/minus, close, check, reset, search, image, upload,
-  trash, crop, settings), sized to the text and drawn in the current color. With `label` it is an
+  trash, crop, layers, settings), sized to the text and drawn in the current color. With `label` it is an
   image with that accessible name; without one it is decorative.
 -->
 <script lang="ts">
