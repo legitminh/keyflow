@@ -142,4 +142,5 @@ export { normalize_slider_value, type SliderController, type SliderDirection, ty
 export type { ScrollKeys } from './scroll.js';
 
 export { scroll_obstruction } from './viewport.js';
+export { pane_scrolls } from './pane.js';
 export type { TextInputMethod, TextComposition, MarkedRange } from './text-input-method.js';

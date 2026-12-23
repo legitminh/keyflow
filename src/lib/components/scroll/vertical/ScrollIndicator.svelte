@@ -24,10 +24,12 @@
     });
   });
 
-  let { keys = {}, camera: own }: {
+  let { keys = {}, camera: own, shown }: {
     keys?: ScrollKeys | false;
     /** The viewport this indicator pages; by default the `Camera` mounted just before it in this frame. */
     camera?: ScrollCamera;
+    /** Whether to show; by default while the camera has more than a page. A pane that shares its height with the indicator decides itself, so that the indicator's own height cannot hide it again. */
+    shown?: boolean;
   } = $props();
   const camera = untrack(() => own) ?? frame_camera(get_input_frame()) ?? create_camera();
   // A horizontal viewport pages right and left.
@@ -37,7 +39,7 @@
   const backIcon = $derived(camera.axis === 'horizontal' ? 'arrow-left' : 'arrow-up');
 </script>
 
-{#if keys !== false && camera.viewport_pixels > 0 && camera.world_pixels > camera.viewport_pixels + 1}
+{#if keys !== false && (shown ?? (camera.viewport_pixels > 0 && camera.world_pixels > camera.viewport_pixels + 1))}
   <div class="scroll" data-keyflow-scroll-controls bind:this={element}>
     {#if keys.down !== undefined}
       <StaticButton keys={keys.down} on_close={() => page_down(camera)}><Icon name={forwardIcon} label={forward} /></StaticButton>

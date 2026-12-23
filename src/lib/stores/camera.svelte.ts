@@ -200,6 +200,11 @@ export const scroll_to_hash = (candidate?: unknown) => {
   scroll_to(across(camera) ? rect.left - origin.left - camera.inset_left : rect.top - origin.top - camera.inset_top, 'instant', camera);
 };
 const paddings = new WeakMap<HTMLElement, { top: number; bottom: number; left: number; right: number }>();
+/** Height a camera currently adds to its world to keep the content clear of what covers the viewport's edges. */
+export const reserved_height = (world: HTMLElement) => {
+  const base = paddings.get(world);
+  return base ? (parseFloat(world.style.paddingTop) || 0) - base.top + (parseFloat(world.style.paddingBottom) || 0) - base.bottom : 0;
+};
 export const update_viewport = (candidate?: unknown) => {
   const camera = resolve_camera(candidate);
   const { viewport, world } = camera;

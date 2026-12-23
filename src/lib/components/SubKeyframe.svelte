@@ -19,6 +19,8 @@
   import ScrollIndicator from './scroll/vertical/ScrollIndicator.svelte';
   import { visibility } from '../actions/visibility.js';
   import { observe_viewports, refresh_viewports, usable_viewport } from '../viewport.js';
+  import { min_box } from '../stores/layout.svelte.js';
+  import { pane_scrolls } from '../pane.js';
   import StaticButton from './StaticButton.svelte';
   import ButtonDisplay from './ButtonDisplay.svelte';
   import StaticButtonDisplay from './StaticButtonDisplay.svelte';
@@ -67,7 +69,7 @@
   let restoreOnClose = true;
   const visibleItems = new SvelteSet<string | SubKeyframeItem>();
   let parentScroll: { node: HTMLElement; top: number; left: number } | undefined;
-  let menuOverflows = $state(false);
+  let menuOverflows = $state(false), menuPages = $state(false);
   const active = $derived($active_input_frame === frame);
   const handlers = () => ({ on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, on_enter, on_exit });
   const entry = create_static_token(() => { void enter(); });
@@ -192,7 +194,7 @@
           if (mounted && get(active_input_frame) === frame) { refresh_viewports(); panel?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }); refresh_viewports(); const nodes = focusable(); const first = nodes.find((node) => !node.classList.contains('subkeyframe-back')) ?? nodes[0] ?? panel; first?.focus({ preventScroll: true }); first?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' }); refresh_viewports(); }
         });
       } else {
-        menuOverflows = false;
+        menuOverflows = menuPages = false;
         const restore = restoreOnClose;
         restoreOnClose = true;
         onclose?.(context);
@@ -215,15 +217,13 @@
   });
   /** The menu page's own scroll viewport. */
   const menuCamera = create_camera();
+  /** One answer for both signs of a scrolling page, the repeated Back and the paging keys: see `pane_scrolls`. */
   function updateMenuOverflow() {
-    const viewport = menuCamera.viewport;
     const world = menuCamera.world;
-    if (!open || !viewport || !world) { menuOverflows = false; return; }
-    const repeatedBack = world.querySelector<HTMLElement>('.subkeyframe-back-bottom');
-    const gap = repeatedBack ? Number.parseFloat(getComputedStyle(world).rowGap) || 0 : 0;
-    const contentHeight = world.scrollHeight - (repeatedBack?.offsetHeight ?? 0) - gap;
-    const panelHeight = (panel?.scrollHeight ?? 0) - (repeatedBack?.offsetHeight ?? 0) - gap;
-    menuOverflows = contentHeight > viewport.clientHeight + 1 || !!panel && panelHeight > panel.clientHeight + 1;
+    if (!open || !world) { menuOverflows = menuPages = false; return; }
+    menuOverflows = !!panel && pane_scrolls(panel, world, world.querySelector<HTMLElement>(':scope > .subkeyframe-back-bottom'));
+    // Too small a pane scrolls without paging keys, which would leave no room for the content itself.
+    menuPages = menuOverflows && !!panel && panel.clientHeight >= 3 * min_box.value;
   }
   $effect(() => {
     void items;
@@ -275,7 +275,7 @@
       </button>
     {/if}
     </Camera>
-    <ScrollIndicator camera={menuCamera} />
+    <ScrollIndicator camera={menuCamera} shown={menuPages} />
   </section>
 {/snippet}
 

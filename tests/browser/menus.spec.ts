@@ -121,16 +121,59 @@ test('a menu repeats back when its outer panel is the scrolling container', asyn
   await page.keyboard.press('f');
   const panel = file(page), backs = panel.getByRole('button', { name: /back$/ });
   await expect(backs).toHaveCount(1);
-  await panel.evaluate((node) => {
-    const viewport = node.querySelector<HTMLElement>('.subkeyframe-viewport')!;
-    node.style.maxHeight = '120px';
-    node.style.overflow = 'auto';
-    viewport.style.overflow = 'visible';
-    viewport.style.flex = 'none';
-    window.dispatchEvent(new Event('resize'));
-  });
+  await page.addStyleTag({ content: `section[aria-label="File"] { max-height: 120px !important; overflow: auto !important; }
+    section[aria-label="File"] > .subkeyframe-viewport { overflow: visible !important; flex: none !important; }` });
+  await page.evaluate(() => { window.dispatchEvent(new Event('resize')); });
   await expect(backs).toHaveCount(2);
   expect((await backs.first().boundingBox())!.y).toBeLessThan((await backs.last().boundingBox())!.y);
+});
+
+/** Watches a pane for some frames at each height: how often its exits or paging keys changed, and whether they agree with the content. */
+const watch = (page: Page, name: string, heights: number[]) => page.evaluate(async ({ name, heights }) => {
+  const frame = () => new Promise(requestAnimationFrame), wrong: string[] = [];
+  const pane = document.querySelector<HTMLElement>(`section[aria-label="${name}"]`)!;
+  const world = pane.querySelector<HTMLElement>('.subkeyframe-world')!;
+  const look = () => `${pane.querySelectorAll(':scope > * > * > .subkeyframe-back').length} exits, ${pane.querySelectorAll(':scope > [data-keyflow-scroll-controls]').length} paging`;
+  const box = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--min-box'));
+  let short = 0, long = 0;
+  for (const height of heights) {
+    document.documentElement.style.setProperty('--pane-height', `${height}px`);
+    window.dispatchEvent(new Event('resize'));
+    for (let i = 0; i < 4; i++) await frame();
+    pane.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    for (let i = 0; i < 3; i++) await frame();
+    const first = look();
+    for (let i = 0; i < 8; i++) { await frame(); if (look() !== first) { wrong.push(`${height}: ${first} became ${look()}`); break; } }
+    // Take the repeated exit and the paging keys away by hand: does the content fit without them?
+    const extras = [...pane.querySelectorAll<HTMLElement>(':scope > * > * > .subkeyframe-back-bottom, :scope > [data-keyflow-scroll-controls]')];
+    const shown = extras.map((node) => node.style.display); extras.forEach((node) => node.style.setProperty('display', 'none', 'important'));
+    const style = getComputedStyle(pane), room = pane.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom), scrolls = world.offsetHeight - (parseFloat(world.style.paddingTop) || 0) - (parseFloat(world.style.paddingBottom) || 0) > room + 1;
+    extras.forEach((node, i) => { node.style.display = shown[i]; });
+    if (scrolls) long++; else short++;
+    const expected = scrolls ? `2 exits, ${pane.clientHeight >= 3 * box ? 1 : 0} paging` : '1 exits, 0 paging';
+    if (first !== expected) wrong.push(`${height}: ${first}, expected ${expected}`);
+  }
+  return { wrong, short, long };
+}, { name, heights });
+const heights = Array.from({ length: 30 }, (_, i) => 100 + i * 17);
+
+for (const [layout, css] of Object.entries({
+  column: '',
+  row: '.subkeyframe-world { flex-direction: row !important; flex-wrap: wrap; align-items: center; } section { width: 320px; }',
+  'painted overflow': '.subkeyframe-items { position: relative; } .subkeyframe-world::after { content: ""; position: absolute; top: 100%; width: 10px; height: 3px; }'
+})) test(`a pane repeats its exit only while it scrolls, and never flickers: ${layout}`, async ({ page }) => {
+  await page.addStyleTag({ content: `section[aria-label="File"] { max-height: var(--pane-height) !important; } ${css}` });
+  await page.keyboard.press('f');
+  const { wrong, short, long } = await watch(page, 'File', heights);
+  expect(wrong).toEqual([]); expect(short).toBeGreaterThan(3); expect(long).toBeGreaterThan(3);
+});
+
+test('a pane inside a pane does not flicker either', async ({ page }) => {
+  await page.addStyleTag({ content: 'section[aria-label="File"] { max-height: var(--pane-height) !important; }' });
+  await page.keyboard.press('f'); await page.keyboard.press('u');
+  await expect(stack(page)).toHaveText('root → File → Custom submenu');
+  expect((await watch(page, 'File', heights)).wrong).toEqual([]);
+  expect((await watch(page, 'Custom submenu', heights)).wrong).toEqual([]);
 });
 
 test('outside input closes the entire open dropdown tree without consuming the clicked action', async ({ page }) => {

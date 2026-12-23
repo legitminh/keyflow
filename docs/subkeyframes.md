@@ -1,6 +1,6 @@
 # Dropdowns, menus and SubKeyframe
 
-`SubKeyframe` supplies the common menu structure: a shortcut-enabled disclosure button, an item list that opens as a page over the current page, a private input frame, nested submenus, and a Back control. Back is the first control at the top and fits its label instead of stretching across the menu. When the menu needs vertical scrolling, a second Back control appears after the content. Opening masks the parent frame's bindings. Back or Escape returns to the previous frame, with focus restored to the menu's trigger.
+`SubKeyframe` supplies the common menu structure: a shortcut-enabled disclosure button, an item list that opens as a page over the current page, a private input frame, nested submenus, and a Back control. Back is the first control at the top and fits its label instead of stretching across the menu. If and only if the menu scrolls, a second Back control follows the content, so nobody has to scroll back up to leave. Opening masks the parent frame's bindings. Back or Escape returns to the previous frame, with focus restored to the menu's trigger.
 
 ```svelte
 <script lang="ts">
@@ -102,6 +102,8 @@ Run `/menus` in the demo for list items, nested menus, custom content, an embedd
 ## Scroll pages and fixed overlays
 
 Every menu has its own bounded camera and paging controls. Wheel/touch input scrolls the active menu instead of its parent document, including in lockstep mode. Nested menus retain independent positions; Back restores the parent's position and trigger focus. Arrow navigation reveals focused controls inside the menu. Native scrolling remains native when lockstep is disabled.
+
+A menu scrolls when its content, without the repeated Back, needs more height than the panel may take. The repeated Back and the paging keys both follow that one answer and are left out of it, so showing them cannot undo it. A hand-built pane gets the same answer from `pane_scrolls(panel, world, repeated)`: `panel` is the bounded box, `world` its content, and `repeated` the exit after the content (the last child of `world`) while it is there. Ask again whenever the pane or its content changes size.
 
 Panels fit the unobstructed visual viewport and their clipping ancestors. Fixed keyboards, fixed navigation bars and stuck sticky toolbars reduce this viewport. Paging controls stay above bottom overlays. Resizing, scrolling, changing keyboard height, hiding overlays and visual-viewport changes recalculate the bounds.
 

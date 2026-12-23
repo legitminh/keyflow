@@ -44,6 +44,7 @@ Static checks first, then confirm in the browser.
 | B2 | Default controls are `Button`/`Interactable`; positional variants only with a stated reason | `grep -rn "Positional" src` |
 | B3 | Menus are `SubKeyframe` overlays (no `presentation="inline"` except small menus without submenus) | `grep -rn "SubKeyframe\|presentation=" src` |
 | B4 | Every non-root screen has Escape and a visible `back`; hand-built `InputFrame` screens call `input_frame_manager.pop()` | `grep -rn "InputFrame\|exitTrigger={null}\|input_frame_manager" src` |
+| B4a | Every sub pane (inline or full page) has an exit on top, and a second one after its content if and only if it scrolls; hand-built panes decide that with `pane_scrolls` | `grep -rn "scrollHeight\|ResizeObserver" src` for own measurements; in the browser, resize through the height where a pane starts to scroll and check for flicker |
 | B5 | Text entry uses `TextBox` / `LineTextBox` / `NumberBox`, never bare `<input>`/`<textarea>` | `grep -rnE "<input|<textarea|contenteditable" src` |
 | B6 | Interface text is lowercase | skim labels in the hits above |
 
