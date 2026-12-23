@@ -109,6 +109,8 @@ A control that steps a continuous value (resize, move an edge, nudge, zoom, volu
 <Button repeat on_close={() => resize(1.1)}><Icon name="plus" label="larger" /></Button>
 ```
 
+- **A hold accelerates** when the value can be far away (turning, scaling, moving, zooming): `repeat={{ accelerate: true }}`. A tap is one fixed step. If the value is continuous, give `step` too, so a hold is smooth; if it snaps, leave it out, so a hold still takes whole steps.
+- **An angle loops**: past 360° it goes on from 0°, for buttons and for its slider (`loop`), so a person can turn forever.
 - Keep each step small (a few percent, a few pixels): holding is how a person goes far.
 - Offer a reset next to the steppers, so a long hold is easy to undo.
 - An edge that runs into its opposite edge may wrap back to its start, so a held stepper never gets stuck.
@@ -391,7 +393,8 @@ Every screen except the root must offer a return path by both keyboard and point
 
 - **Undo and redo** are ⌘Z and ⌘⇧Z (`mod`), and nothing else: no ⌘Y, no keypath of their own. In the toolbar they are icons for the pointer only, `<Interactable registered={false}>`, and the ⌘ sheet lists them.
 - **A tool with actions of its own replaces the toolbar with them** while it is in hand, so its keys can be fixed and short. The first control is the exit ⎋, which ends the tool and keeps the result; then `reset`; then the actions.
-- **Transform** has the same actions and keys in every editor (`TransformTools` in `visual.editor/keyflow`): turn left `h` and right `l` with a slider, larger `k` `d` `w` and smaller `j` `a` `s` for all, horizontal ↔ and vertical ↕. All of them repeat while held. Horizontal and vertical are the selection's own directions, from before it was turned. Turning snaps to 45° unless snapping is off.
+- **Transform** has the same actions and keys in every editor (`TransformTools` in `visual.editor/keyflow`): turn left `h` and right `l` with a looping slider, larger `k` `i` `o` and smaller `j` `u` `y` for all, horizontal ↔ and vertical ↕, move `w` `a` `s` `d`. All of them accelerate while held. Horizontal and vertical are the selection's own directions, from before it was turned. With nothing lassoed it takes the whole layer.
+- **Snapping** is on or off by a tap of ⌘ / Ctrl alone, and holding it gives the opposite meanwhile. On: turning stops at 45°, moving and scaling end on whole grid squares or pixels, measured by the upright box around the selection. Off: all of it is smooth.
 
 ## 5. Settings persist
 

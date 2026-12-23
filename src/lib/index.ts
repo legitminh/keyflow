@@ -30,7 +30,7 @@ export { default as Image } from './components/Image.svelte';
 export { default as PanesBrowser } from './components/PanesBrowser.svelte';
 export { default as Icon } from './components/Icon.svelte';
 export { ICONS, icon_names, type IconName } from './icons.js';
-export { create_repeater, repeat_timing, REPEAT_DELAY, REPEAT_INTERVAL, type RepeatOption } from './repeat.js';
+export { create_repeater, repeat_timing, hold_speed, HOLD_FASTEST, REPEAT_DELAY, REPEAT_INTERVAL, type RepeatOption } from './repeat.js';
 export { pane_rows, pane_size, PANE_MIN, PANE_MAX, type Pane, type PlacedPane } from './panes.js';
 export { default as Document } from './components/scroll/vertical/Document.svelte';
 export { default as Camera } from './components/scroll/vertical/Camera.svelte';

@@ -78,6 +78,14 @@ Controls that set a continuous value one step at a time (resize, crop edges, nud
 | --- | --- |
 | `repeat` / `repeat={true}` | Act on press, after `REPEAT_DELAY` (400 ms), then every `REPEAT_INTERVAL` (50 ms). |
 | `repeat={{ delay, interval }}` | Custom timing in milliseconds (the interval is at least 16 ms). |
+| `repeat={{ accelerate }}` | The longer it is held, the faster it goes, from one step per `interval` up to 20 times that (`true`) or as many times as the number says. A tap is still one step. |
+| `repeat={{ accelerate, step }}` | `step(steps)` runs instead of `on_close`: with 1 for a tap, then with fractions while it is held, so the value moves smoothly instead of in jumps. |
+
+```svelte
+<Button repeat={{ interval: 250, accelerate: true, step: (steps) => scale *= 1.1 ** steps }}><Icon name="plus" label="larger" /></Button>
+```
+
+Prefer `accelerate` where a value can be far away. `hold_speed(seconds, fastest)` is the same curve for custom controls.
 
 `repeat` is accepted by `Button`, `ButtonPositional`, `Interactable`, `InteractablePositional`, `StaticButton` and `StaticInteractable`. Cancelled presses (frame changes, blur, disabling) stop repeating; steps already taken stay. For custom controls, `create_repeater(fire)` gives the same behavior: call `start(option)` from `on_pressed_down`, `stop()` from `on_pressed_up`, and skip an `on_close` for which `consume()` returns true.
 

@@ -2,12 +2,13 @@
   import { onDestroy, untrack } from 'svelte';
   import { active_input_frame } from '../input-frames.js';
   import { get_input_frame } from '../input-frame-context.js';
-  import { normalize_slider_value, type SliderCoreProps, type SliderDirection } from '../slider.js';
+  import { normalize_slider_value, wrap_value, type SliderCoreProps, type SliderDirection } from '../slider.js';
   import { glide as glideAction } from '../actions/glide.js';
   import { glide_enters_circle, type GlidePoint } from '../glide.js';
+  import { hold_fastest, hold_speed, REPEAT_DELAY } from '../repeat.js';
   import { begin_resize_pause } from '../resize-pause.js';
 
-  let { value = $bindable(0), min = 0, max = 100, step = 1, speed,
+  let { value = $bindable(0), min = 0, max = 100, step = 1, speed, accelerate = false, loop = false,
     orientation = 'horizontal', disabled = false, label = 'slider', valueText,
     onchange, glide = false, terminal = false, class: className = '' }: SliderCoreProps = $props();
   const frame = get_input_frame();
@@ -18,6 +19,7 @@
   let dragging = $state(false);
   let animation: number | undefined;
   let previousTime: number | undefined;
+  let heldSince = 0;
   let raw = 0;
   let lastApplied: number | undefined;
   const held = new Set<SliderDirection>();
@@ -28,10 +30,10 @@
     if (adjusting) resume ??= begin_resize_pause();
     else { resume?.(); resume = undefined; }
   }
-  const position = $derived((normalize_slider_value(value, min, max, step) - min) / (max - min) * 100);
+  const position = $derived((normalize_slider_value(value, min, max, step, loop) - min) / (max - min) * 100);
 
   function apply(candidate: number) {
-    const next = normalize_slider_value(candidate, min, max, step);
+    const next = normalize_slider_value(candidate, min, max, step, loop);
     lastApplied = next;
     if (value !== next) {
       value = next;
@@ -50,7 +52,11 @@
     if (!enabled || !held.size) return stop();
     const elapsed = previousTime === undefined ? 0 : Math.max(0, time - previousTime) / 1000;
     previousTime = time;
-    raw = Math.max(min, Math.min(max, raw + direction() * rate * elapsed));
+    // With acceleration a press waits before it runs on, so that a tap is one step.
+    const seconds = (time - heldSince - REPEAT_DELAY) / 1000;
+    const pace = !accelerate ? rate : seconds < 0 ? 0 : rate * hold_speed(seconds, hold_fastest(accelerate));
+    const next = raw + direction() * pace * elapsed;
+    raw = loop ? wrap_value(next, min, max) : Math.max(min, Math.min(max, next));
     apply(raw);
     if (enabled && held.size) animation = requestAnimationFrame(animate);
   }
@@ -60,6 +66,7 @@
     held.add(side);
     pauseResize();
     shift(direction());
+    heldSince = performance.now();
     if (animation === undefined) {
       previousTime = undefined;
       animation = requestAnimationFrame(animate);
@@ -99,7 +106,7 @@
   let bound = false;
   function thumb() {
     const rect = element.getBoundingClientRect();
-    const ratio = (normalize_slider_value(value, min, max, step) - min) / (max - min);
+    const ratio = (normalize_slider_value(value, min, max, step, loop) - min) / (max - min);
     const node = element.querySelector<HTMLElement>('.thumb');
     const radius = Math.max(16, (node?.offsetWidth ?? 16) / 2 + 10);
     const center = orientation === 'horizontal'
@@ -138,12 +145,12 @@
     move(event);
   }
   $effect(() => {
-    const next = normalize_slider_value(value, min, max, step);
+    const next = normalize_slider_value(value, min, max, step, loop);
     if (value !== lastApplied) raw = next;
     if (value !== next) untrack(() => apply(next));
   });
   $effect(() => {
-    enabled; min; max; step; orientation;
+    enabled; min; max; step; orientation; loop;
     if (!Number.isFinite(rate) || rate < 0) throw new RangeError('Slider speed must be finite and nonnegative');
     untrack(cancel);
   });

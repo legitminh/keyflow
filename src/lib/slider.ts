@@ -19,6 +19,10 @@ export interface SliderCoreProps {
   step?: number;
   /** Units per second while held. Defaults to half the range per second. */
   speed?: number;
+  /** The longer a control is held, the faster it goes: up to this many times `speed` (`true`: 20). A tap is one step. */
+  accelerate?: boolean | number;
+  /** The ends are the same place, as for an angle: past `max` it goes on from `min`, and back. `max` itself is `min`. */
+  loop?: boolean;
   orientation?: 'horizontal' | 'vertical';
   disabled?: boolean;
   label?: string;
@@ -45,11 +49,20 @@ export interface HoverSliderProps extends SliderProps {
   increaseKeys?: Shortcut;
 }
 
-export function normalize_slider_value(value: number, min: number, max: number, step: number): number {
+export function normalize_slider_value(value: number, min: number, max: number, step: number, loop = false): number {
   if (![value, min, max, step, max - min].every(Number.isFinite) || max <= min || step <= 0) {
     throw new RangeError('Slider values must be finite, max must exceed min, and step must be positive');
   }
-  return snap_to_step(value, min, max, step);
+  if (!loop) return snap_to_step(value, min, max, step);
+  const next = snap_to_step(wrap_value(value, min, max), min, max, step);
+  return next >= max ? min : next;
+}
+
+/** The same place between `min` and `max`, on a line whose ends meet. */
+export function wrap_value(value: number, min: number, max: number): number {
+  if (value >= min && value < max) return value;
+  const range = max - min;
+  return min + ((value - min) % range + range) % range;
 }
 
 /**

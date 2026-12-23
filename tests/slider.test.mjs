@@ -13,6 +13,13 @@ test('slider clamps endpoints, snaps from min, and supports fractional steps wit
   }
 });
 
+test('a looping slider goes on from the other end, and its ends are one place', () => {
+  for (const [value, expected] of [[360, 0], [361, 1], [-1, 359], [-361, 359], [359.6, 0], [180, 180]]) assert.equal(snap(value, 0, 360, 1, true), expected);
+  assert.equal(snap(315 + 45, 0, 360, 45, true), 0);
+  assert.equal(snap(-45, 0, 360, 45, true), 315);
+  assert.equal(snap(190, -180, 180, 1, true), -170);
+});
+
 test('snapping without bounds counts steps from zero and keeps every digit', () => {
   for (const [value, step, expected] of [[2, 1, 2], [42, 1, 42], [1.5, .1, 1.5], [-7.26, .1, -7.3], [.25, .05, .25]]) {
     assert.equal(snap_to_step(value, -Infinity, Infinity, step), expected);
