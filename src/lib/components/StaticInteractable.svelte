@@ -23,8 +23,10 @@
     label?: string;
   } & InteractionHandlers & GlideProps = $props();
   const repeater = create_repeater(() => on_close());
+  /** An activation without a press of its own, as from assistive technology: one step. */
+  function activate() { if (typeof repeat === 'object' && repeat.step) repeat.step(1); else on_close(); }
   onDestroy(() => repeater.destroy());
-  const token = create_static_token(() => { if (!repeat || !repeater.consume()) on_close(); });
+  const token = create_static_token(() => { if (!repeat || !repeater.consume()) activate(); });
   token.on_enter = (event) => on_enter?.(event);
   token.on_pressed_down = (event) => { repeater.start(repeat); (on_pressed_down ?? on_enter)?.(event); };
   token.on_pressed_up = (event) => { repeater.stop(); (on_pressed_up ?? on_exit)?.(event); };

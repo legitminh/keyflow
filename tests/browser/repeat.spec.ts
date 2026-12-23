@@ -56,6 +56,33 @@ test('a fixed key repeats while held too, and a tap acts once', async ({ page })
   expect(await size(page)).toBe(held - 1);
 });
 
+test('an accelerating hold is one step as a tap, then smooth and ever faster', async ({ page }) => {
+  await page.goto('/repeat');
+  const zoom = async () => Number((await page.getByRole('status', { name: 'zoom' }).innerText()).slice(5));
+  await page.keyboard.press('m'); await expect.poll(zoom).toBe(101);
+  await page.waitForTimeout(500); expect(await zoom()).toBe(101);
+  await page.keyboard.down('m'); await page.waitForTimeout(1000); const early = await zoom() - 101;
+  await page.waitForTimeout(600); const late = await zoom() - 101 - early; await page.keyboard.up('m');
+  expect(late).toBeGreaterThan(early);
+  expect(Number.isInteger(await zoom())).toBe(false);
+  const end = await zoom(); await page.waitForTimeout(500); expect(await zoom()).toBe(end);
+  const out = page.getByRole('button', { name: 'zoom out' });
+  await out.click(); await expect.poll(async () => end - await zoom()).toBeCloseTo(1, 1);
+});
+
+test('a looping slider turns past its ends, and a tap on an accelerating one is one step', async ({ page }) => {
+  await page.goto('/repeat');
+  const slider = page.getByRole('slider', { name: 'angle' }), angle = async () => Number(await slider.getAttribute('aria-valuenow'));
+  await page.keyboard.press('ArrowLeft'); await expect.poll(angle).toBe(359);
+  await page.waitForTimeout(500); expect(await angle()).toBe(359);
+  await page.keyboard.press('ArrowRight'); await expect.poll(angle).toBe(0);
+  // Held, it passes the end more than once.
+  let last = 0, rounds = 0;
+  await page.keyboard.down('ArrowRight');
+  await expect.poll(async () => { const now = await angle(); if (now < last) rounds++; last = now; return rounds; }, { intervals: [30], timeout: 10_000 }).toBeGreaterThan(1);
+  await page.keyboard.up('ArrowRight');
+});
+
 test('an exit always shows one escape symbol, and says what it does', async ({ page, browser }) => {
   await page.goto('/repeat');
   const left = page.getByRole('status', { name: 'left' }), exit = page.getByRole('button', { name: 'leave', exact: true });

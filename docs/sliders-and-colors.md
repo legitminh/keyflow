@@ -61,6 +61,8 @@ Static bindings must remain unique and prefix-free in their frame. Two horizonta
 | `min`, `max` | `0`, `100` | Finite bounds, with `max > min` |
 | `step` | `1` | Positive finite step, anchored to `min`; fractional steps work |
 | `speed` | `(max - min) / 2` | Finite, nonnegative units per second while held |
+| `accelerate` | `false` | The longer a control is held, the faster it goes, from `speed` up to 20 times that (`true`) or as many times as the number says. A press waits 400 ms before it runs on, so a tap is one step |
+| `loop` | `false` | The ends are one place, as for an angle: past `max` it goes on from `min`, and back. `max` itself reads as `min` |
 | `label` | `"Slider"` | Accessible slider and group name; use a descriptive name |
 | `valueText` | — | Optional `(value) => string` for `aria-valuetext` |
 | `disabled` | `false` | Disables dragging, controls, and controller writes |

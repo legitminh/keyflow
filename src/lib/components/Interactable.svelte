@@ -48,7 +48,11 @@
   } & InteractionHandlers & GlideProps = $props();
   const repeater = create_repeater(() => on_close?.());
   onDestroy(() => repeater.destroy());
-  const close = () => { if (!repeat || !repeater.consume()) on_close?.(); };
+  const close = () => {
+    if (repeat && repeater.consume()) return;
+    // Without a press of its own, as from assistive technology: one step.
+    if (typeof repeat === 'object' && repeat.step) repeat.step(1); else on_close?.();
+  };
   const pressed_down: NonNullable<InteractionHandlers['on_pressed_down']> = (event) => { repeater.start(repeat); (on_pressed_down ?? on_enter)?.(event); };
   const pressed_up: NonNullable<InteractionHandlers['on_pressed_up']> = (event) => { repeater.stop(); (on_pressed_up ?? on_exit)?.(event); };
   let internalToken = $state<InputToken>({

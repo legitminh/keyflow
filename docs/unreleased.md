@@ -2,6 +2,9 @@
 
 ## Changes
 
+- `repeat={{ accelerate }}`: the longer a control is held, the faster it steps; a tap is still one step. With `step`, a hold sets the value smoothly, by fractions of a step. `hold_speed` is the curve. See [interactions](interactions.md#hold-to-repeat).
+- Sliders: `accelerate` for their held controls, and `loop` for a value whose ends meet, such as an angle. See [sliders](sliders-and-colors.md).
+- The design skill: held setters accelerate, angles loop, and the transform tool's new keys.
 - `ExitButton`: the one way to draw an exit. It shows ⎋ (`exit_symbol`), once, with or without keypaths, is bound to Escape, and says `label` (default `back`) as its accessible name and tooltip. `keys={null}` is for a screen that binds Escape itself. `ExitSymbol` is the symbol alone. See [interactions](interactions.md#exits).
 - **Changed:** `SubKeyframe`'s exits show ⎋ instead of text. `backLabel` is now their accessible name and tooltip.
 - `repeat` on `StaticButton` and `StaticInteractable`, for continuous setters with a fixed key.
