@@ -7,6 +7,8 @@ export const key_symbols: Readonly<Record<string, string>> = Object.freeze({
   arrowleft: '←', arrowright: '→', arrowup: '↑', arrowdown: '↓',
   space: '␣', home: '↖', end: '↘', pageup: '⇞', pagedown: '⇟', capslock: '⇪'
 });
+/** The symbol of every control that leaves a pane, the same as the Escape key's. */
+export const exit_symbol = key_symbols.escape;
 
 export function detect_shortcut_platform(): ShortcutPlatform {
   if (typeof navigator === 'undefined') return 'windows';

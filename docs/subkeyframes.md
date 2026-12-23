@@ -86,7 +86,7 @@ For inline menus, an outside mouse/touch click closes the open dropdown tree bef
 | `showTrigger` | `true`; hide for external openers. |
 | `closeOnSelect` | `true`; return to the parent before invoking a leaf selection callback. |
 | `closeOnOutside` | `true`; dismiss on an outside click/tap. |
-| `backLabel` | `'back'`; text of the built-in return button. |
+| `backLabel` | `'back'`; accessible name and tooltip of the built-in exits, which always show ⎋. |
 | `presentation` | `'overlay'`; opens the menu as a full-viewport page. `'inline'` opens it in place. Nested lists inherit it. |
 | `onopen(context)`, `onclose(context)` | Actual inclusion/removal notifications, once per session. |
 | `onselect(item, context)` | Selection notification, also forwarded through declarative nested lists. |

@@ -12,6 +12,7 @@
   import { interaction } from '../actions/interaction.js';
   import { glide as glideAction } from '../actions/glide.js';
   import { glide_click_suppressed, type GlideProps } from '../glide.js';
+  import ExitSymbol from './ExitSymbol.svelte';
   import InputFrame from './InputFrame.svelte';
   import Button from './Button.svelte';
   import Camera from './scroll/vertical/Camera.svelte';
@@ -40,7 +41,9 @@
     itemDisplay?: Snippet<[SubKeyframeItem, SubKeyframeContext]>;
     enterTrigger?: Shortcut | null; exitTrigger?: Shortcut | null; priority?: number;
     open?: boolean; disabled?: boolean; registered?: boolean; showTrigger?: boolean;
-    closeOnSelect?: boolean; closeOnOutside?: boolean; backLabel?: string;
+    closeOnSelect?: boolean; closeOnOutside?: boolean;
+    /** What the exit says to assistive technology and in its tooltip. It always looks like ⎋. */
+    backLabel?: string;
     /**
      * `overlay` (the default) stacks the menu over the whole page like another page:
      * it fills the viewport, scrolls vertically when long, and blocks the page
@@ -239,11 +242,11 @@
   <section id={panelId} class="subkeyframe-panel" aria-label={label} tabindex="-1" bind:this={panel}>
     <Camera class="subkeyframe-viewport" worldClass="subkeyframe-world" camera={menuCamera}>
 {#if presentation === 'overlay'}<p class="subkeyframe-title">{label}</p>{/if}
-    <button type="button" class="subkeyframe-back subkeyframe-back-top" disabled={!active}
+    <button type="button" class="subkeyframe-back subkeyframe-back-top" aria-label={backLabel} title={backLabel} disabled={!active}
       use:interaction={{ controller: input_token_interaction(back), disabled: !active }}
       onclick={() => frame.trigger(back, false)}>
-      {#snippet topBackContent()}{backLabel}{/snippet}
-      {#if exitTrigger !== null}<StaticButtonDisplay token={back} children={topBackContent} />{:else}{backLabel}{/if}
+      {#snippet topBackContent()}<ExitSymbol keys={exitTrigger} />{/snippet}
+      {#if exitTrigger !== null}<StaticButtonDisplay token={back} children={topBackContent} />{:else}<ExitSymbol keys={null} />{/if}
     </button>
     {#if items.length}
       <ul class="subkeyframe-items">
@@ -267,11 +270,11 @@
     {/if}
     {@render children?.(context)}
     {#if menuOverflows}
-      <button type="button" class="subkeyframe-back subkeyframe-back-bottom" disabled={!active}
+      <button type="button" class="subkeyframe-back subkeyframe-back-bottom" aria-label={backLabel} title={backLabel} disabled={!active}
         use:interaction={{ controller: input_token_interaction(back), disabled: !active }}
         onclick={() => frame.trigger(back, false)}>
-        {#snippet bottomBackContent()}{backLabel}{/snippet}
-        {#if exitTrigger !== null}<StaticButtonDisplay token={back} children={bottomBackContent} />{:else}{backLabel}{/if}
+        {#snippet bottomBackContent()}<ExitSymbol keys={exitTrigger} />{/snippet}
+        {#if exitTrigger !== null}<StaticButtonDisplay token={back} children={bottomBackContent} />{:else}<ExitSymbol keys={null} />{/if}
       </button>
     {/if}
     </Camera>

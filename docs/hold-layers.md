@@ -36,10 +36,9 @@ Releasing a modifier ends its layer and every layer inside it. Window blur, a hi
 
 ```svelte
 <script lang="ts">
-  import { HoldLayer, StaticButton, LineText, format_shortcut, input_platform } from '@legitminh/keyflow';
+  import { HoldLayer, StaticButton, LineText } from '@legitminh/keyflow';
 </script>
 
-<LineText>hold {format_shortcut('mod', $input_platform)} for shortcuts</LineText>
 <HoldLayer keys="mod">
   {#snippet children(held)}
     {#if held}
