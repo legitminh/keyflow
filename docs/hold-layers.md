@@ -72,6 +72,8 @@ While a layer is held, `StaticButtonDisplay` shows the held keys as entered on e
 
 One-key holds on ordinary keys run side by side: with `w`, `a`, `s` and `d` each bound with `fire="hold"`, holding `w` and then `d` holds both, and either can end first. This is for continuous movement. A hold with bindings under it (`HoldLayer keys="mod"`) is a layer as described above, and other shortcuts still wait until the first hold ends.
 
+A modifier alone can be held too: `<StaticButton keys="shift" fire="hold">` or `<HoldLayer keys="shift" />` with nothing under it is active while ⇧ is down, for doing the opposite of a setting for a moment. Every other shortcut keeps working meanwhile, and after another modifier ⇧ stays part of the chord (⌘⇧Z). Its button is lit while the key is down; `on_pressed_up` with `event.cancelled` false and little time passed is a tap.
+
 ## Platform notes
 
 - `mod`, `ctrl` and `primary` map to ⌘ on macOS and Control elsewhere; `command`/`meta`, `control`, `alt`/`option` and `shift` are literal. `input_platform` and `get_input_platform()` give the resolved platform, and `format_shortcut(keys, platform)` its labels.

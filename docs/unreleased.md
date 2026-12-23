@@ -2,6 +2,7 @@
 
 ## Changes
 
+- A modifier can be held alone (`keys="shift" fire="hold"`) beside other shortcuts, and held bindings light their button. See [hold layers](hold-layers.md).
 - `Icon` gains `layers`, `magnet` and `magnet-filled` (outlined for off, filled for on).
 - Simultaneous holds: one-key `fire="hold"` bindings on ordinary keys can be held together and released in any order (`w` then `d` to move diagonally). Before, a second hold was ignored until the first ended. See [hold layers](hold-layers.md#several-keys-at-once).
 - Hold to repeat: `repeat` on `Button`, `ButtonPositional`, `Interactable` and `InteractablePositional` acts as a press begins and keeps acting while it is held (400 ms, then every 50 ms; `repeat={{ delay, interval }}` to tune), by key or pointer; a tap still acts once. `create_repeater` does the same for custom controls. See [interactions](interactions.md#hold-to-repeat) and `/repeat`.

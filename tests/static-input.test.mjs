@@ -4,6 +4,7 @@ import { get } from 'svelte/store';
 import { StaticInputManager, create_static_token } from '../dist/stores/static-input.js';
 import { parse_shortcut, format_shortcut } from '../dist/shortcuts.js';
 import * as input from '../dist/stores/input.js';
+import { input_token_activation } from '../dist/stores/activation.js';
 
 const event = (key, extra = {}) => ({ key, code: key, repeat: false, ...extra });
 function fixture(keys, platform = 'windows') {
@@ -426,4 +427,28 @@ test('plain holds run side by side and end in any order', () => {
   assert.deepEqual([...held], ['w'], 'unregistering ends its hold');
   manager.keyup(event('w'));
   assert.equal(held.size, 0);
+});
+
+test('a hold on a modifier alone runs beside other keys and never becomes part of a chord', () => {
+  const manager = new StaticInputManager();
+  manager.configure('mac');
+  const held = new Set(), ran = [], ends = [];
+  const hold = (name, keys) => manager.register(create_static_token(() => {}, { on_pressed_down: () => held.add(name), on_pressed_up: (event) => { held.delete(name); ends.push([name, event.cancelled]); } }), keys, { fire: 'hold' });
+  const token = create_static_token(() => {}, { on_pressed_down: () => held.add('shift'), on_pressed_up: (event) => { held.delete('shift'); ends.push(['shift', event.cancelled]); } });
+  manager.register(token, 'shift', { fire: 'hold' }); hold('w', 'w'); hold('mod', 'mod'); hold('mod shift', ['mod', 'shift']);
+  manager.register(create_static_token(() => ran.push('undo')), ['mod', 'z']); manager.register(create_static_token(() => ran.push('redo')), ['mod', 'shift', 'z']); manager.register(create_static_token(() => ran.push('x')), 'x');
+  let lit; const stop = input_token_activation(token).subscribe((on) => { lit = on; });
+  const shift = event('Shift', { code: 'ShiftLeft' }), meta = event('Meta', { code: 'MetaLeft' });
+  assert.equal(manager.keydown(shift), true, 'it is consumed'); assert.deepEqual([...held], ['shift']); assert.equal(lit, true, 'its button is lit while held');
+  manager.keydown(event('W', { code: 'KeyW' })); assert.deepEqual([...held], ['shift', 'w']); manager.keyup(event('W', { code: 'KeyW' }));
+  manager.keydown(event('X', { code: 'KeyX' })); manager.keyup(event('X', { code: 'KeyX' })); assert.deepEqual(ran, ['x'], 'plain shortcuts still work');
+  assert.equal(manager.keyup(shift), true); assert.deepEqual(ends.at(-1), ['shift', false]); assert.equal(held.size, 0);
+  // Pressed after another hold.
+  manager.keydown(event('w')); manager.keydown(shift); assert.deepEqual([...held], ['w', 'shift']); manager.keyup(event('w')); assert.deepEqual([...held], ['shift']);
+  // Shift first is not a chord, as before.
+  manager.keydown(meta); manager.keydown(event('z')); manager.keyup(event('z')); manager.keyup(meta); manager.keyup(shift); assert.deepEqual(ran, ['x']);
+  manager.keydown(meta); manager.keydown(shift); assert.deepEqual([...held], ['mod', 'mod shift']); manager.keydown(event('z')); manager.keyup(event('z')); manager.keyup(shift); manager.keydown(event('z')); manager.keyup(event('z')); manager.keyup(meta);
+  assert.deepEqual(ran, ['x', 'redo', 'undo']);
+  manager.keydown(shift); manager.reset('blur'); assert.deepEqual(ends.at(-1), ['shift', true]); assert.equal(held.size, 0);
+  stop();
 });

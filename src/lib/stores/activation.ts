@@ -16,6 +16,14 @@ export function input_token_activation(token?: object) {
   return { subscribe: active.subscribe };
 }
 
+/** Show a token as pressed for as long as its key is held. */
+export function hold_input_token(token: object) {
+  const value = state(token);
+  clearTimeout(value.timer);
+  value.timer = undefined;
+  value.active.set(true);
+}
+
 /** Keep fast taps visible even when down/up and the action occur in the same render turn. */
 export function flash_input_token(token: object) {
   const value = state(token);

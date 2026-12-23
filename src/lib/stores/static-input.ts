@@ -4,7 +4,7 @@ import {
   detect_shortcut_platform, normalize_event_key, parse_shortcut, shortcut_key_label,
   type Shortcut, type ShortcutPlatform
 } from '../shortcuts.js';
-import { flash_input_token } from './activation.js';
+import { flash_input_token, hold_input_token } from './activation.js';
 import { reserve_input_keys } from './input.js';
 
 export interface StaticShortcutDescription {
@@ -82,8 +82,9 @@ export class StaticInputManager {
   private root = node(0);
   private path: Step[] = [];
   /**
-   * Plain one-key holds pressed while another hold is down (w then d to move diagonally). They run beside
-   * the path instead of extending it, so any number can be held and released in any order.
+   * Plain one-key holds pressed while another hold is down (w then d to move diagonally), and holds on a
+   * modifier alone (⇧ to do the opposite while held). They run beside the path instead of extending it, so
+   * any number can be held and released in any order, and other shortcuts keep working.
    */
   private beside = new Map<string, { key: string; node: Node }>();
   /** Modifiers held outside the path: they keep chords like ⇧⌘Z from matching ⌘Z. */
@@ -181,13 +182,17 @@ export class StaticInputManager {
       cursor = next;
     }
     this.path = kept;
-    const beside = [...this.beside];
     const ended: Node[] = [];
-    for (const [identity, step] of beside) {
-      const next = this.plain_hold(step.key);
+    for (const [identity, step] of [...this.beside]) {
+      const bound = modifiers.has(step.key) ? this.root.children.get(step.key) : this.plain_hold(step.key);
+      const next = bound?.holds.length ? bound : undefined;
       if (next) {
-        for (const hold of next.holds) if (!step.node.holds.includes(hold)) input_token_interaction(hold).enter({ source: 'keyboard', key: step.key });
-        this.beside.set(identity, { key: step.key, node: next });
+        // Chords mounted while a modifier is held alone turn it into their layer.
+        if (next.children.size && !this.path.length) {
+          this.beside.delete(identity);
+          this.path = [{ key: step.key, identity, node: next, down: true, latched: false }];
+        } else this.beside.set(identity, { key: step.key, node: next });
+        for (const hold of next.holds) if (!step.node.holds.includes(hold)) { hold_input_token(hold); input_token_interaction(hold).enter({ source: 'keyboard', key: step.key }); }
       } else { this.beside.delete(identity); ended.push(step.node); }
     }
     this.publish();
@@ -230,6 +235,17 @@ export class StaticInputManager {
     return next && next.holds.length && !next.children.size ? next : undefined;
   }
 
+  /** A root binding that is only a hold on one modifier, with no chords under it. */
+  private lone_modifier(key: string) {
+    const next = modifiers.has(key) ? this.root.children.get(key) : undefined;
+    return next && next.holds.length && !next.children.size ? next : undefined;
+  }
+
+  private hold_beside(identity: string, key: string, target: Node, details: InteractionDetails) {
+    this.beside.set(identity, { key, node: target });
+    for (const token of target.holds) { hold_input_token(token); input_token_interaction(token).enter(details); }
+  }
+
   /** Length of the path up to and including the deepest held layer. */
   private layer_length(before = this.path.length) {
     for (let index = before - 1; index >= 0; index--) {
@@ -247,7 +263,7 @@ export class StaticInputManager {
         token.on_close();
       }
     }
-    for (const hold of holds) input_token_interaction(hold).exit('press', reason, original_event);
+    for (const hold of holds) { if (reason !== 'unregistered') flash_input_token(hold); input_token_interaction(hold).exit('press', reason, original_event); }
   }
 
   /** Remove steps from `length` on, innermost first. The path changes before any callback runs. */
@@ -282,7 +298,8 @@ export class StaticInputManager {
 
   /** An unmatched modifier blocks chords; Shift alone still allows capitals in plain sequences. */
   private blocked(key: string) {
-    for (const stray of this.stray.values()) {
+    const outside = [...this.stray.values(), ...[...this.beside.values()].map((step) => step.key).filter((held) => modifiers.has(held))];
+    for (const stray of outside) {
       if (stray !== 'shift' || modifiers.has(key) || this.path.some((step) => modifiers.has(step.key))) return true;
     }
     return false;
@@ -296,18 +313,20 @@ export class StaticInputManager {
     if (!modifiers.has(key) && this.command_held(event)) this.release_swallowed(event);
     if (this.path.some((step) => step.down && step.identity === identity)) return true;
     if (this.stray.has(identity)) return false;
+    const details = { source: event.source ?? 'keyboard', key: event.key, code: event.code, original_event: event.original_event } as const;
+    // After another modifier it is part of a chord (⌘⇧Z). A virtual modifier latches, so it cannot be held.
+    const lone = event.source === 'virtual' || this.blocked(key) || this.path.some((step) => modifiers.has(step.key)) ? undefined : this.lone_modifier(key);
+    if (lone) { this.hold_beside(identity, key, lone, details); return true; }
     let next = this.blocked(key) ? undefined : this.cursor.children.get(key);
     if (!next && !this.blocked(key)) {
       // A mismatch drops chain progress but keeps held layers; unbound keys pass through to the page.
       this.truncate(this.layer_length(), 'reset', event.original_event);
       next = this.cursor.children.get(key);
     }
-    const details = { source: event.source ?? 'keyboard', key: event.key, code: event.code, original_event: event.original_event } as const;
     if (!next && !this.blocked(key) && this.path.length && this.path.every((step) => step.down && this.plain_hold(step.key) === step.node)) {
       const hold = this.plain_hold(key);
       if (hold) {
-        this.beside.set(identity, { key, node: hold });
-        for (const token of hold.holds) input_token_interaction(token).enter(details);
+        this.hold_beside(identity, key, hold, details);
         return true;
       }
     }
