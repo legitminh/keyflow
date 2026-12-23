@@ -80,6 +80,7 @@ Use **`Button`** (no `priority` prop) as the default for every action. Its short
 | Custom clickable content, no label drawn | `Interactable` |
 | Fixed order regardless of page position | `Button priority={n}` (lower first) |
 | A shortcut that must never change (search, save, global nav) | `StaticButton keys={['mod','k']}` |
+| Leaving a pane, a dialog or a tool | `ExitButton` (section 4) |
 | A modifier shortcut (copy, undo, redo) | `StaticButton` inside a `HoldLayer keys="mod"` (section 2a) |
 | Something active only while keys are held (pan, peek, quick look) | `HoldLayer` or `StaticInteractable fire="hold"` |
 | Shortcut label only on hover/focus (dense toolbars, desktop only) | `HoverButton` |
@@ -151,7 +152,7 @@ Rules:
 
 - **Every modifier shortcut is discoverable.** Holding its first modifier (⌘/Ctrl, ⌥, ⇧ when it leads) shows a sheet listing every chord in that layer with its keypath, and releasing hides it. A shortcut a user can only find in documentation is not done.
 - Keep the sheet near where the eye already is (an overlay at the top of the viewport or beside the focused area), not at the end of a long page. It must not move or resize the page underneath.
-- Mention the layer once on screen, e.g. `hold ⌘ for shortcuts` (from `format_shortcut('mod', $input_platform)`), and hide that hint on touch devices with the keypaths.
+- Do not write a hint such as `hold ⌘ for shortcuts`. Holding the modifier is what people try, and the sheet answers.
 - Mount the chords themselves outside `{#if held}` when users will press them fast from memory; put only the sheet inside. Mounting inside is fine for rarely used chords.
 - Do not bind chords the browser or OS keeps (⌘Q, ⌘W, ⌘T, ⌘N, Ctrl+Tab). They never reach the page.
 - Order matters: `['mod', 'shift', 'z']` is ⌘ then ⇧. Bind the order people press (⌘ first). An unbound or out-of-order modifier blocks a layer's chords, so ⇧⌘Z never runs ⌘Z.
@@ -165,7 +166,7 @@ A menu is not a small popover. By default a menu:
 2. **Scrolls vertically** on its own, with its own paging keys and scroll position, independent of the page behind it.
 3. **Acts as a new page**: it covers the page, masks the page's shortcuts and clicks, and shows the menu's label as its title.
 4. **Works the same at every depth**: a submenu is another page stacked on top, with no limit on depth.
-5. **Always has a way back** (section 4): the first control is a compact `back` button; a page that scrolls, and only one that scrolls, repeats it after the content.
+5. **Always has a way back** (section 4): the first control is a compact ⎋ exit; a page that scrolls, and only one that scrolls, repeats it after the content.
 
 Use `SubKeyframe`. From Keyflow 0.17.0 it opens as an overlay page by default (`presentation="overlay"`). On 0.16.x and earlier the default was `inline`, so pass `presentation="overlay"` explicitly there. Nested `items` inherit the presentation, so submenus open as pages too.
 
@@ -190,7 +191,7 @@ Configuration:
 | `items` | list of `{ label, on_select }` or `{ label, items }` (submenu) |
 | `enterTrigger` | omit for automatic shortcut, fixed `Shortcut`, or `null` to disable |
 | `exitTrigger` | defaults to `'escape'`; keep it |
-| `backLabel` | defaults to `back` |
+| `backLabel` | the exit's accessible name and tooltip, `back` by default; it always shows ⎋ |
 | `closeOnSelect` | default `true`; set `false` for multi-pick menus |
 | `children(menu)` | custom controls inside the page (`menu.exit()`, `menu.select(item)`) |
 | `bind:open`, `bind:this` | programmatic `enter()` / `exit()` / `toggle()` |
@@ -211,7 +212,7 @@ For full-screen states that are not lists (dialogs, editors, pickers), use the s
 ```svelte
 <Button on_close={() => input_frame_manager.push(editorFrame)}>edit</Button>
 <InputFrame frame={editorFrame}>
-  <Button on_close={() => input_frame_manager.pop()}>back</Button>
+  <ExitButton on_close={() => input_frame_manager.pop()} />
   ...
 </InputFrame>
 ```
@@ -376,7 +377,7 @@ A pane is `{ id, width, height, label, src? }`; only `width / height` matters fo
 Every screen except the root must offer a return path by both keyboard and pointer:
 
 - **Escape** returns exactly one level. `SubKeyframe` does this by default; do not set `exitTrigger={null}` unless another key does the same.
-- A visible **`back` button** with a keypath as the first control at the top. It is content-width—only wide enough for `back` and its keypath—not a full-width menu row. `SubKeyframe` does this automatically. Hand-built `InputFrame` screens must follow the same layout with a `Button` that calls `input_frame_manager.pop()`.
+- A visible **exit** as the first control at the top, and its symbol is **always ⎋**: menus, side panes, dialogs, options of a tool, a tool in hand. Never write `back`, `done`, `close` or `exit` on it, and never draw an x. What it does (`back`, `finish the transform`) is its `label`, for assistive technology and the tooltip. It is content-width, not a full-width menu row. `SubKeyframe` does this automatically. Hand-built `InputFrame` screens must follow the same layout with an `ExitButton` that calls `input_frame_manager.pop()`.
 - The exits follow one rule for **every sub pane** (any pane reached from another: a menu, a tool's options, a side pane), inline or full page:
   1. The exit on top is always there.
   2. A pane grows with its content up to the most height it may take. Only when the content needs more does the pane scroll.
@@ -385,6 +386,12 @@ Every screen except the root must offer a return path by both keyboard and point
 - Returning restores the previous screen's scroll position and focuses the control that opened the screen.
 - Closing a parent closes all its descendants, so the stack never holds orphaned screens.
 - Real page navigation uses `Link` and the browser's history. Use `scroll_to_hash()` after router updates.
+
+## 4a. Editors
+
+- **Undo and redo** are ⌘Z and ⌘⇧Z (`mod`), and nothing else: no ⌘Y, no keypath of their own. In the toolbar they are icons for the pointer only, `<Interactable registered={false}>`, and the ⌘ sheet lists them.
+- **A tool with actions of its own replaces the toolbar with them** while it is in hand, so its keys can be fixed and short. The first control is the exit ⎋, which ends the tool and keeps the result; then `reset`; then the actions.
+- **Transform** has the same actions and keys in every editor (`TransformTools` in `visual.editor/keyflow`): turn left `h` and right `l` with a slider, larger `k` `d` `w` and smaller `j` `a` `s` for all, horizontal ↔ and vertical ↕. All of them repeat while held. Horizontal and vertical are the selection's own directions, from before it was turned. Turning snaps to 45° unless snapping is off.
 
 ## 5. Settings persist
 

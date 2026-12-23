@@ -2,6 +2,12 @@
 
 ## Changes
 
+- `ExitButton`: the one way to draw an exit. It shows ⎋ (`exit_symbol`), once, with or without keypaths, is bound to Escape, and says `label` (default `back`) as its accessible name and tooltip. `keys={null}` is for a screen that binds Escape itself. `ExitSymbol` is the symbol alone. See [interactions](interactions.md#exits).
+- **Changed:** `SubKeyframe`'s exits show ⎋ instead of text. `backLabel` is now their accessible name and tooltip.
+- `repeat` on `StaticButton` and `StaticInteractable`, for continuous setters with a fixed key.
+- `label` on `Interactable`, `StaticButton` and `StaticInteractable`: accessible name and tooltip of a control that shows only a symbol.
+- `Icon` gains `horizontal` (↔), `vertical` (↕), `rotate-left` and `rotate-right`.
+- The design skill: every exit is ⎋, editors have undo and redo as pointer-only controls beside ⌘Z and ⌘⇧Z, a tool in hand replaces the toolbar with its actions, and no hint announces the modifier sheet.
 - A modifier can be held alone (`keys="shift" fire="hold"`) beside other shortcuts, and held bindings light their button. See [hold layers](hold-layers.md).
 - `Icon` gains `layers`, `magnet` and `magnet-filled` (outlined for off, filled for on).
 - Simultaneous holds: one-key `fire="hold"` bindings on ordinary keys can be held together and released in any order (`w` then `d` to move diagonally). Before, a second hold was ignored until the first ended. See [hold layers](hold-layers.md#several-keys-at-once).

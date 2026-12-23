@@ -39,3 +39,36 @@ test('icons render the common set and the scroll indicator uses arrows', async (
   await page.goto('/flow');
   await expect(page.getByRole('button', { name: /↓$/ }).locator('svg[data-icon="arrow-down"]')).toBeVisible();
 });
+
+test('a fixed key repeats while held too, and a tap acts once', async ({ page }) => {
+  await page.goto('/repeat');
+  const grow = page.getByRole('button', { name: 'grow', exact: true });
+  await expect(grow.locator('.pending_route')).toHaveText('k');
+  await page.keyboard.press('k');
+  await expect.poll(() => size(page)).toBe(11);
+  await page.keyboard.down('k'); await page.waitForTimeout(900); await page.keyboard.up('k');
+  const held = await size(page);
+  expect(held).toBeGreaterThan(17);
+  await page.waitForTimeout(600);
+  expect(await size(page)).toBe(held);
+  await page.getByRole('button', { name: 'shrink', exact: true }).click();
+  await page.waitForTimeout(600);
+  expect(await size(page)).toBe(held - 1);
+});
+
+test('an exit always shows one escape symbol, and says what it does', async ({ page, browser }) => {
+  await page.goto('/repeat');
+  const left = page.getByRole('status', { name: 'left' }), exit = page.getByRole('button', { name: 'leave', exact: true });
+  await expect(exit).toHaveText('⎋'); await expect(exit).toHaveAttribute('title', 'leave');
+  await expect(page.getByRole('button', { name: 'leave by pointer' })).toHaveText('⎋');
+  await page.keyboard.press('Escape'); await expect(left).toHaveText('left 1');
+  await exit.click(); await expect(left).toHaveText('left 2');
+  await page.getByRole('button', { name: 'leave by pointer' }).click(); await expect(left).toHaveText('left 3');
+  await page.goto('/menus'); await page.getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'File', exact: true }).getByRole('button', { name: 'back', exact: true })).toHaveText('⎋');
+  // Without keypaths, as on a touch screen, the symbol is still there.
+  const touch = await (await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 400, height: 800 } })).newPage();
+  await touch.goto('/repeat');
+  await expect(touch.getByRole('button', { name: 'leave', exact: true })).toHaveText('⎋');
+  await touch.context().close();
+});

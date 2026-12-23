@@ -32,7 +32,8 @@
     priority = $bindable(),
     myToken = $bindable(),
     registered = true,
-    repeat = false
+    repeat = false,
+    label
   }: {
     children?: Snippet;
     on_close?: () => void; disabled?: boolean;
@@ -42,6 +43,8 @@
     registered?: boolean;
     /** Hold to repeat: act as the press begins and keep acting while it is held. See docs/interactions.md. */
     repeat?: RepeatOption;
+    /** Accessible name and tooltip, for a control that shows only a symbol. */
+    label?: string;
   } & InteractionHandlers & GlideProps = $props();
   const repeater = create_repeater(() => on_close?.());
   onDestroy(() => repeater.destroy());
@@ -117,7 +120,7 @@
 </script>
 
 {#if children}
-  <button type="button" bind:this={element}
+  <button type="button" bind:this={element} aria-label={label} title={label}
     use:interaction={{ controller: myToken ? input_token_interaction(myToken) : undefined, disabled: disabled || $active_input_frame !== frame }} disabled={disabled || $active_input_frame !== frame}
     use:glideAction={{ glide, terminal, frame, disabled, trigger: (event) => { if (!disabled && myToken) frame.trigger(myToken, { source: 'pointer', pointer_type: event.pointer_type, pointer_id: event.pointer_id, original_event: event.original_event }); } }}
     onclick={() => { if (!disabled && myToken) frame.trigger(myToken, false); }} class="inline cursor-pointer">

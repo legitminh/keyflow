@@ -79,13 +79,24 @@ Controls that set a continuous value one step at a time (resize, crop edges, nud
 | `repeat` / `repeat={true}` | Act on press, after `REPEAT_DELAY` (400 ms), then every `REPEAT_INTERVAL` (50 ms). |
 | `repeat={{ delay, interval }}` | Custom timing in milliseconds (the interval is at least 16 ms). |
 
-`repeat` is accepted by `Button`, `ButtonPositional`, `Interactable` and `InteractablePositional`. Cancelled presses (frame changes, blur, disabling) stop repeating; steps already taken stay. For custom controls, `create_repeater(fire)` gives the same behavior: call `start(option)` from `on_pressed_down`, `stop()` from `on_pressed_up`, and skip an `on_close` for which `consume()` returns true.
+`repeat` is accepted by `Button`, `ButtonPositional`, `Interactable`, `InteractablePositional`, `StaticButton` and `StaticInteractable`. Cancelled presses (frame changes, blur, disabling) stop repeating; steps already taken stay. For custom controls, `create_repeater(fire)` gives the same behavior: call `start(option)` from `on_pressed_down`, `stop()` from `on_pressed_up`, and skip an `on_close` for which `consume()` returns true.
 
 Use repeat only for steps that are safe to apply many times. Never put it on actions that create, delete, send or navigate.
 
+## Exits
+
+Whatever leaves a pane (a menu, a side pane, a dialog, a tool in hand) looks the same everywhere: ⎋. `SubKeyframe` draws it by itself; elsewhere use `ExitButton`.
+
+```svelte
+<ExitButton on_close={() => open = false} />
+<ExitButton label="finish the transform" on_close={finish} />
+```
+
+The symbol is drawn once: by the button's keypath while keypaths are shown, by the button itself otherwise. `label` (default `back`) is the accessible name and tooltip. The button binds Escape in its frame; pass `keys={null}` when the screen already does, and it is only for the pointer. `ExitSymbol` and `exit_symbol` are for custom controls.
+
 ## Icons
 
-`Icon` draws a common line icon in the current color, sized to the text: `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`, the matching `chevron-*`, `plus`, `minus`, `x`, `check`, `reset`, `search`, `image`, `upload`, `trash`, `crop`, `layers`, `magnet` (outlined for off), `magnet-filled` (for on) and `settings` (`icon_names` lists them; `ICONS` holds their SVG). Give `label` when the icon is the control's only content, so the control has a name; omit it when text sits beside the icon. The scroll indicator uses the arrows.
+`Icon` draws a common line icon in the current color, sized to the text: `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`, `horizontal` (↔) and `vertical` (↕), `rotate-left`, `rotate-right`, the matching `chevron-*`, `plus`, `minus`, `x`, `check`, `reset`, `search`, `image`, `upload`, `trash`, `crop`, `layers`, `magnet` (outlined for off), `magnet-filled` (for on) and `settings` (`icon_names` lists them; `ICONS` holds their SVG). Give `label` when the icon is the control's only content, so the control has a name; omit it when text sits beside the icon. The scroll indicator uses the arrows.
 
 ## Shared keyboard defaults and individual keys
 
