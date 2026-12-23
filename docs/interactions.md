@@ -85,7 +85,7 @@ Use repeat only for steps that are safe to apply many times. Never put it on act
 
 ## Icons
 
-`Icon` draws a common line icon in the current color, sized to the text: `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`, the matching `chevron-*`, `plus`, `minus`, `x`, `check`, `reset`, `search`, `image`, `upload`, `trash`, `crop`, `layers` and `settings` (`icon_names` lists them; `ICONS` holds their SVG). Give `label` when the icon is the control's only content, so the control has a name; omit it when text sits beside the icon. The scroll indicator uses the arrows.
+`Icon` draws a common line icon in the current color, sized to the text: `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`, the matching `chevron-*`, `plus`, `minus`, `x`, `check`, `reset`, `search`, `image`, `upload`, `trash`, `crop`, `layers`, `magnet` (outlined for off), `magnet-filled` (for on) and `settings` (`icon_names` lists them; `ICONS` holds their SVG). Give `label` when the icon is the control's only content, so the control has a name; omit it when text sits beside the icon. The scroll indicator uses the arrows.
 
 ## Shared keyboard defaults and individual keys
 
