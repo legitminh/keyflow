@@ -40,6 +40,8 @@ export { toSieuviet as to_sieuviet, toQuocNgu as to_quoc_ngu, readQuocNgu as rea
   writeQuocNgu as write_quoc_ngu, writeSieuviet as write_sieuviet, type Syllable } from './orthography.js';
 export { create_repeater, repeat_timing, hold_speed, HOLD_FASTEST, REPEAT_DELAY, REPEAT_INTERVAL, type RepeatOption } from './repeat.js';
 export { pane_rows, pane_size, PANE_MIN, PANE_MAX, type Pane, type PlacedPane } from './panes.js';
+export { default as TreeEditor } from './components/TreeEditor.svelte';
+export { TREE_BUDGET, tree_find, tree_path, tree_parent, tree_walk, tree_is_branch, tree_depth, tree_empty_branches, tree_update, tree_insert, tree_remove, tree_wrap, tree_can_enter, tree_moves, tree_move, type TreeNode, type TreeMove, type TreeRow } from './tree.js';
 export { default as Document } from './components/scroll/vertical/Document.svelte';
 export { default as Camera } from './components/scroll/vertical/Camera.svelte';
 export { default as ScrollIndicator } from './components/scroll/vertical/ScrollIndicator.svelte';

@@ -25,7 +25,7 @@ Read the [migration guide and complete API examples](docs/input-frames-and-keybo
 
 ## Add to your project
 ```sh
-pnpm add https://github.com/legitminh/keyflow/releases/download/v0.35.0/legitminh-keyflow-0.35.0.tgz
+pnpm add https://github.com/legitminh/keyflow/releases/download/v0.36.0/legitminh-keyflow-0.36.0.tgz
 
 pnpm check
 pnpm build
@@ -59,10 +59,10 @@ pnpm build
 pnpm pack
 ```
 
-Copy `legitminh-keyflow-0.35.0.tgz` into the consuming project's `vendor/` directory, then install it:
+Copy `legitminh-keyflow-0.36.0.tgz` into the consuming project's `vendor/` directory, then install it:
 
 ```sh
-pnpm add ./vendor/legitminh-keyflow-0.35.0.tgz
+pnpm add ./vendor/legitminh-keyflow-0.36.0.tgz
 ```
 
 Commit that archive and the consumer's lockfile so a clean checkout needs neither this source repository nor private registry access.
@@ -430,6 +430,24 @@ Run `pnpm demo` and visit `/static` for static sequences, OS previews and dynami
 ```
 
 `pane_rows(aspects, width, gap, min, max)` is the layout on its own, and `pane_size(width, height, max)` sizes one pane shown whole, keeping its aspect. See `/panes` in the demo.
+
+### Tree editor
+
+`TreeEditor` is the one pattern for hierarchies: files and folders, layers, window splits. A toolbar acts on the chosen node (the app's `tools`, then the built-in move tool); an outline below shows the tree from `view` down, `depth` levels deep: `1` drills down, `Infinity` shows everything, and `'auto'` (the default) shows the deepest level that fits 16 nodes (`budget`). With `reroot`, choosing a branch opens it, as in a file browser. The move tool replaces the toolbar with ⎋, move up, move down (`ordered`), move out and relocate, which asks for the new parent. `onmove(id, move)` carries out a move; `tree_move` does it for a tree in memory.
+
+```svelte
+<script lang="ts">
+  import { TreeEditor, tree_move, type TreeNode } from '@legitminh/keyflow';
+  let root = $state<TreeNode>({ id: 'root', children: [{ id: 'a' }, { id: 'b', children: [{ id: 'c' }] }] });
+  let selected = $state('root');
+</script>
+
+<TreeEditor {root} {selected} label="outline" onselect={(id) => selected = id} onmove={(id, move) => root = tree_move(root, id, move)} />
+```
+
+A partly loaded tree (a file system) passes `can_enter(id, target)` to decide where a node may go, binds `relocating` (and `relocating_name`) to its own relocation and ends it once the move is done, draws its own rows and way up with the `row` and `up` snippets, and keeps tools that help find a destination (search) beside move here with `find`. `relocate(id, label)` starts relocating from outside, for example several chosen nodes.
+
+A node with `children` is a branch, `branch: true` marks one whose children are not loaded, and `folded` keeps one closed; the branches holding the chosen node are always open, and so is the chosen branch unless it is folded, so choosing a closed branch opens it. `tree_find`, `tree_path`, `tree_parent`, `tree_walk`, `tree_insert`, `tree_remove`, `tree_update`, `tree_wrap`, `tree_moves`, `tree_can_enter`, `tree_depth` and `tree_empty_branches` work on any such tree. See `/tree` in the demo.
 
 ## Keyboard paging and pointer scrolling
 

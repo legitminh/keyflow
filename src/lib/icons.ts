@@ -27,6 +27,8 @@ export const ICONS = {
   'magnet-filled': '<path d="M4 3h5v9a3 3 0 0 0 6 0V3h5v9a8 8 0 0 1-16 0Z"/><path fill="currentColor" d="M4 8h5v4a3 3 0 0 0 6 0V8h5v4a8 8 0 0 1-16 0Z"/>',
   /** ê/中: the interface language, by a Vietnamese letter and a Chinese character instead of the usual A/文. */
   language: '<path d="m2.5 4.5 3-3 3 3"/><path d="M1.5 10.5h8a4 4 0 1 0-1.2 2.9"/><path d="m11 21 2-18"/><rect x="14" y="13" width="8.5" height="6" rx="1"/><path d="M18.25 10v13"/>',
+  /** A window divided in three: two squares on the left, one tall rectangle on the right. Only the outer corners are round. */
+  'window-split': '<path stroke-linejoin="miter" d="M12 3H5a2 2 0 0 0-2 2v7h9Z"/><path stroke-linejoin="miter" d="M3 12v7a2 2 0 0 0 2 2h7v-9Z"/><path stroke-linejoin="miter" d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7Z"/>',
   settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'
 } as const;
 
