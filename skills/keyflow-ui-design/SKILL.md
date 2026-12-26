@@ -1,6 +1,6 @@
 ---
 name: keyflow-ui-design
-description: UI design guidelines for keyboard-first websites built with Keyflow (@legitminh/keyflow, Svelte 5). Use when designing, building, reviewing or testing any Keyflow page or app: keypath (shortcut label) defaults per device, which button component to use, modifier shortcuts (⌘/Ctrl chords, hold layers, entry/exit/hold effects, shortcut sheets shown while a modifier is held), menus and submenus as stacked pages, list design styles (array editor with toolbar, array selection, array searchable selection, panes browser for images), formatted fields with units, hold-to-repeat continuous setters and icons, page width, Back/return paths, persistent theme and box-size settings, and verifying that a site is fully keyboard navigable.
+description: UI design guidelines for keyboard-first websites built with Keyflow (@legitminh/keyflow, Svelte 5). Use when designing, building, reviewing or testing any Keyflow page or app: keypath (shortcut label) defaults per device, which button component to use, modifier shortcuts (⌘/Ctrl chords, hold layers, entry/exit/hold effects, shortcut sheets shown while a modifier is held), menus and submenus as stacked pages, list design styles (array editor with toolbar, array selection, array searchable selection, panes browser for images), formatted fields with units, hold-to-repeat continuous setters and icons, page width, Back/return paths, persistent theme, box-size and language settings, multilingual text, and verifying that a site is fully keyboard navigable.
 ---
 
 # Keyflow UI design
@@ -398,7 +398,7 @@ Every screen except the root must offer a return path by both keyboard and point
 
 ## 5. Settings persist
 
-Theme, box size, keypath display and scrolling mode must survive reloads, closing the tab, and reopening the app or installed PWA. Keyflow saves them in `localStorage` under `storagePrefix` (`<prefix>theme_id`, `<prefix>min_box`, `<prefix>keypath_visible`, `<prefix>lockstep_scrolling`). Do not persist them yourself, do not reset them on load, and do not pass options that overwrite them after mount.
+Theme, box size, keypath display, scrolling mode and interface language must survive reloads, closing the tab, and reopening the app or installed PWA. Keyflow saves them in `localStorage` under `storagePrefix` (`<prefix>theme_id`, `<prefix>min_box`, `<prefix>keypath_visible`, `<prefix>lockstep_scrolling`, `<prefix>language`). Do not persist them yourself, do not reset them on load, and do not pass options that overwrite them after mount.
 
 Every app needs a settings screen (a page or overlay menu) with these controls together:
 
@@ -406,6 +406,7 @@ Every app needs a settings screen (a page or overlay menu) with these controls t
 | --- | --- | --- | --- |
 | Theme | each palette, plus `system` | one `Button` per theme, or `ThemeToggle` | `themes`, `state_theme.theme_id`, `set_theme_id(id)` |
 | Keypaths | shown / hidden | `KeypathToggle` or two `Button`s | `keypath_visibility` |
+| Language | english, 简体中文, 繁體中文, tiếng việt · quốc ngữ, tiếng việt · siêw việt | `LanguageMenu` (ê/中 icon) | `language`, `say`, `localized` |
 | Box size | smaller / larger | two `Button`s: × 0.75 and × 1.25 | `min_box.value`, `min_box.set(px)` |
 
 ```svelte

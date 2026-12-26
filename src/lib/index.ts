@@ -30,6 +30,14 @@ export { default as Image } from './components/Image.svelte';
 export { default as PanesBrowser } from './components/PanesBrowser.svelte';
 export { default as Icon } from './components/Icon.svelte';
 export { ICONS, icon_names, type IconName } from './icons.js';
+export { default as LanguageMenu } from './components/LanguageMenu.svelte';
+export { language, say, localized, vietnamese } from './stores/language.svelte.js';
+export {
+  languages, language_names, language_tags, is_language, detect_language, text_in, localized_in, vietnamese_in, sieuviet,
+  type Language, type Text
+} from './language.js';
+export { toSieuviet as to_sieuviet, toQuocNgu as to_quoc_ngu, readQuocNgu as read_quoc_ngu, readSieuviet as read_sieuviet,
+  writeQuocNgu as write_quoc_ngu, writeSieuviet as write_sieuviet, type Syllable } from './orthography.js';
 export { create_repeater, repeat_timing, hold_speed, HOLD_FASTEST, REPEAT_DELAY, REPEAT_INTERVAL, type RepeatOption } from './repeat.js';
 export { pane_rows, pane_size, PANE_MIN, PANE_MAX, type Pane, type PlacedPane } from './panes.js';
 export { default as Document } from './components/scroll/vertical/Document.svelte';

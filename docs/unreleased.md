@@ -2,6 +2,9 @@
 
 ## Changes
 
+- Interface language: a saved preference like the theme, detected from the browser until chosen (`language` option, default `'auto'`). Languages are english, Simplified and Traditional Chinese, and Vietnamese in quốc ngữ or siêw việt, which is converted from the Vietnamese by rule. `LanguageMenu` chooses one on the settings screen. New exports `language`, `say`, `localized`, `vietnamese`, `languages`, `language_names`, `language_tags`, `is_language`, `detect_language`, `text_in`, `localized_in`, `vietnamese_in`, `sieuviet`, `to_sieuviet`, `to_quoc_ngu` and the `Language` and `Text` types. Keyflow's own `back`, `click to edit` and keypath labels follow it. See [Interface language](../README.md#interface-language).
+- `Icon` gains `language` (ê/中).
+- The design and compliance skills: the settings screen offers the language, and interface text is written through `say` / `localized`.
 - `repeat={{ accelerate }}`: the longer a control is held, the faster it steps; a tap is still one step. With `step`, a hold sets the value smoothly, by fractions of a step. `hold_speed` is the curve. See [interactions](interactions.md#hold-to-repeat).
 - Sliders: `accelerate` for their held controls, and `loop` for a value whose ends meet, such as an angle. See [sliders](sliders-and-colors.md).
 - The design skill: held setters accelerate, angles loop, and the transform tool's new keys.

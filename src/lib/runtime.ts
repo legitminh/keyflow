@@ -11,6 +11,8 @@ import { font_preference, set_font } from './stores/font.svelte.js';
 import { set_color_engine } from './stores/color-engine.svelte.js';
 import type { ColorEngine, ColorSpace } from './color-engine.js';
 import type { FontFile, KeyflowFont } from './fonts.js';
+import { language, apply_language } from './stores/language.svelte.js';
+import { detect_language, is_language, type Language } from './language.js';
 
 const font_family = (font: FontFile | readonly FontFile[]) => ((Array.isArray(font) ? font[0] : font) as FontFile | undefined)?.family.trim();
 
@@ -40,6 +42,11 @@ export interface KeyflowOptions {
    * Not saved as a preference; call `set_color_engine` to change it later.
    */
   colorEngine?: ColorSpace | ColorEngine;
+  /**
+   * Interface language when the reader has not chosen one. `'auto'` (the default) takes the first of the browser's
+   * languages that Keyflow has, else English. Choices made with `language.set` are saved.
+   */
+  language?: Language | 'auto';
 }
 
 /** Initialize one full-page Keyflow application. Returns listener cleanup. */
@@ -64,6 +71,10 @@ export function initializeKeyflow(options: KeyflowOptions = {}) {
     set_theme_id(themeId === 'system' || (Number.isInteger(themeId) && themes[themeId]) ? themeId : 0);
     lockstep_scrolling.set(savedScroll === null ? (options.lockstep ?? true) : savedScroll !== 'false');
   });
+  const savedLanguage = readPreference('language');
+  language.current = is_language(savedLanguage) ? savedLanguage
+    : options.language && options.language !== 'auto' ? options.language : detect_language();
+  apply_language();
   const cleanup_theme = initialize_theme();
   const savedKeypath = readPreference('keypath_visible');
   const initialKeypath = options.keypathVisible ?? true;

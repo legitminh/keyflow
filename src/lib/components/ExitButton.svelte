@@ -6,9 +6,10 @@
   import type { InteractionHandlers } from '../interaction.js';
   import type { Shortcut } from '../shortcuts.js';
   import ExitSymbol from './ExitSymbol.svelte';
+  import { say } from '../stores/language.svelte.js';
   import Interactable from './Interactable.svelte';
   import StaticButton from './StaticButton.svelte';
-  let { on_close = () => {}, label = 'back', keys = 'escape', disabled = false, registered = true, ...handlers }: {
+  let { on_close = () => {}, label: labelText, keys = 'escape', disabled = false, registered = true, ...handlers }: {
     on_close?: () => void;
     /** What leaving does, as the accessible name and tooltip. */
     label?: string;
@@ -16,6 +17,8 @@
     keys?: Shortcut | null;
     disabled?: boolean; registered?: boolean;
   } & InteractionHandlers = $props();
+  /** Back, in the interface language, unless the app names what leaving does. */
+  const label = $derived(labelText ?? say({ en: 'back', vi: 'quay lại', zh: '返回', 'zh-Hant': '返回' }));
 </script>
 
 {#if keys === null}

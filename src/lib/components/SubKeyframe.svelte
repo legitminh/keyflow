@@ -26,11 +26,12 @@
   import ButtonDisplay from './ButtonDisplay.svelte';
   import StaticButtonDisplay from './StaticButtonDisplay.svelte';
   import SubKeyframe from './SubKeyframe.svelte';
+  import { say } from '../stores/language.svelte.js';
 
   let { label = 'menu', items = [], children, triggerContent, itemDisplay,
     enterTrigger, exitTrigger = 'escape', priority = 0, open = $bindable(false),
     disabled = false, registered = true, showTrigger = true, closeOnSelect = true, closeOnOutside = true,
-    backLabel = 'back', presentation = 'overlay', onopen, onclose, onselect, class: className = '',
+    backLabel: backLabelText, presentation = 'overlay', onopen, onclose, onselect, class: className = '',
     on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, on_enter, on_exit,
     glide = false, terminal = false
   }: {
@@ -55,6 +56,7 @@
     onselect?: (item: SubKeyframeItem, context: SubKeyframeContext) => void;
     class?: string;
   } & InteractionHandlers & GlideProps = $props();
+  const backLabel = $derived(backLabelText ?? say({ en: 'back', vi: 'quay lại', zh: '返回', 'zh-Hant': '返回' }));
 
   const parent = get_input_frame();
   const initialName = () => label;
