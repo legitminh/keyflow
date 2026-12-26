@@ -6,6 +6,10 @@ export const default_font_family = 'Noto Sans Mono';
 export const font_fallbacks = `'${default_font_family}', ui-monospace, monospace`;
 /** The CSS font-family list used when no font is chosen. */
 export const default_font_stack = font_fallbacks;
+/** Family name of the bundled playful font, a handwriting face for Latin and Vietnamese text. */
+export const playful_font_family = 'Playpen Sans';
+/** CSS font-family list for the playful font. Scripts it lacks, such as Chinese, use the system's font. */
+export const playful_font_stack = `'${playful_font_family}', system-ui, sans-serif`;
 
 /** Where a font is used. */
 export type FontTarget = 'text' | 'keypath';

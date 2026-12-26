@@ -1,22 +1,27 @@
 #!/usr/bin/env python3
-"""Rebuild the bundled Noto Sans Mono files in src/lib/fonts from the upstream variable font.
+"""Rebuild a bundled font's files in src/lib/fonts from its upstream variable font.
 
 Requires fonttools and brotli (`pip install fonttools brotli`). Usage:
-    python3 scripts/build-fonts.py path/to/NotoSansMono[wdth,wght].ttf
-The upstream file is at github.com/google/fonts, ofl/notosansmono. Width is pinned to 100;
-weight stays variable. Every OpenType layout feature is kept (Keyflow turns on `zero`).
-Subsets and unicode ranges follow src/lib/fonts/noto-sans-mono.css.
+    python3 scripts/build-fonts.py noto-sans-mono path/to/NotoSansMono[wdth,wght].ttf
+    python3 scripts/build-fonts.py playpen-sans path/to/PlaypenSans[wght].ttf
+The upstream files are at github.com/google/fonts, ofl/notosansmono and ofl/playpensans. A width
+axis is pinned to 100; weight stays variable. Every OpenType layout feature is kept (Keyflow turns
+on `zero` for Noto Sans Mono). Subsets and unicode ranges follow src/lib/fonts/<name>.css.
 """
-import os, re, subprocess, sys, tempfile
+import os, re, shutil, subprocess, sys, tempfile
+from fontTools.ttLib import TTFont
 
 fonts = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'lib', 'fonts')
-source = sys.argv[1]
-css = open(os.path.join(fonts, 'noto-sans-mono.css')).read()
+name, source = sys.argv[1], sys.argv[2]
+css = open(os.path.join(fonts, name + '.css')).read()
 with tempfile.TemporaryDirectory() as work:
     instance = os.path.join(work, 'wght.ttf')
-    subprocess.run([sys.executable, '-m', 'fontTools.varLib.instancer', source, 'wdth=100', '-o', instance], check=True)
-    for name, ranges in re.findall(r"url\(\./([^)]+\.woff2)\)[^}]*unicode-range: ([^;]+);", css):
+    if any(axis.axisTag == 'wdth' for axis in TTFont(source)['fvar'].axes):
+        subprocess.run([sys.executable, '-m', 'fontTools.varLib.instancer', source, 'wdth=100', '-o', instance], check=True)
+    else:
+        shutil.copy(source, instance)
+    for file, ranges in re.findall(r"url\(\./([^)]+\.woff2)\)[^}]*unicode-range: ([^;]+);", css):
         subprocess.run([sys.executable, '-m', 'fontTools.subset', instance, '--unicodes=' + ranges.replace('U+', ''),
                         '--layout-features=*', '--name-IDs=*', '--notdef-outline', '--flavor=woff2',
-                        '--output-file=' + os.path.join(fonts, name)], check=True)
-        print(name)
+                        '--output-file=' + os.path.join(fonts, file)], check=True)
+        print(file)

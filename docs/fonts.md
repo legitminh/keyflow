@@ -7,7 +7,7 @@ Keyflow uses two fonts, each chosen separately:
 | `text` | Regular text inside `Keyflow`: content, buttons, inputs, `TextBox` editors, and `body` when `styles.css` is imported | `--keyflow-text-font` |
 | `keypath` | Keypaths (the shortcut labels in front of buttons) and virtual keyboard keycaps | `--keyflow-keypath-font` |
 
-Both default to **Noto Sans Mono**, which ships inside the package. Any other font is brought by the client.
+Both default to **Noto Sans Mono**, which ships inside the package. Keyflow also ships **Playpen Sans**, a playful handwriting face, for apps that want one. Any other font is brought by the client.
 
 ## The bundled default
 
@@ -19,7 +19,23 @@ import '@legitminh/keyflow/fonts/noto-sans-mono.css';
 
 Noto Sans Mono's `0` already carries a slash, and Keyflow also turns on its OpenType `zero` feature (slashed zero) wherever the default font is in use, through `--keyflow-text-features` / `--keyflow-keypath-features` (default `"zero"`). Choosing another font sets these to `normal`, so a client font keeps its own zero; set them yourself to change the features, e.g. `--keyflow-text-features: "zero", "ss01"`.
 
-The files are subset from Noto Sans Mono 2.014 in [google/fonts](https://github.com/google/fonts/tree/main/ofl/notosansmono) with every OpenType feature kept (`scripts/build-fonts.py` rebuilds them; the `@fontsource` subsets drop features such as `zero`). The font is © 2022 The Noto Project Authors and licensed under the SIL Open Font License 1.1, included at `@legitminh/keyflow/fonts/OFL.txt` (`src/lib/fonts/OFL.txt`).
+The files are subset from Noto Sans Mono 2.014 in [google/fonts](https://github.com/google/fonts/tree/main/ofl/notosansmono) with every OpenType feature kept (`scripts/build-fonts.py noto-sans-mono …` rebuilds them; the `@fontsource` subsets drop features such as `zero`). The font is © 2022 The Noto Project Authors and licensed under the SIL Open Font License 1.1, included at `@legitminh/keyflow/fonts/OFL.txt` (`src/lib/fonts/OFL.txt`).
+
+## The bundled playful font
+
+`Keyflow` also imports `@legitminh/keyflow/fonts/playpen-sans.css`, which declares the `Playpen Sans` family (variable weight 100–800) split into Latin, Latin Extended and Vietnamese with `unicode-range`. It covers every Latin-script interface language, including Vietnamese in quốc ngữ and in siêw việt. Nothing downloads until a page uses the family; Latin text then costs about 210 kB, since the variable handwriting face carries contextual alternates.
+
+Use it through `playful_font_stack`, `'Playpen Sans', system-ui, sans-serif`. Playpen Sans has no Chinese, so Chinese text falls through to the system's font, as do symbols it lacks:
+
+```svelte
+<script>
+  import { Keyflow, playful_font_stack } from '@legitminh/keyflow';
+</script>
+
+<Keyflow options={{ fonts: { text: playful_font_stack } }}>
+```
+
+`playful_font_family` holds the family name alone. The files are subset from Playpen Sans 2.000 in [google/fonts](https://github.com/google/fonts/tree/main/ofl/playpensans) with every OpenType feature kept (`scripts/build-fonts.py playpen-sans …` rebuilds them). The font is © 2023 The Playpen Sans Project Authors and licensed under the SIL Open Font License 1.1, included at `@legitminh/keyflow/fonts/playpen-sans-OFL.txt`.
 
 ## Choosing fonts
 

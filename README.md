@@ -238,7 +238,7 @@ Keyflow apps write every piece of interface text in lowercase: labels, buttons, 
 
 ## Fonts
 
-Keyflow ships **Noto Sans Mono** (SIL Open Font License 1.1, included) as the default for both regular text and keypaths, and lets you choose each separately. Bring any other font by family name (installed or declared by your own `@font-face`) or as a file, including one a user uploads:
+Keyflow ships **Noto Sans Mono** (SIL Open Font License 1.1, included) as the default for both regular text and keypaths, and lets you choose each separately. It also ships **Playpen Sans** (OFL 1.1), a playful handwriting face for Latin and Vietnamese text, as `playful_font_stack`; nothing of it downloads unless a page uses it. Bring any other font by family name (installed or declared by your own `@font-face`) or as a file, including one a user uploads:
 
 ```svelte
 <Keyflow options={{ fonts: { text: 'Inter', keypath: { family: 'Iosevka', src: '/fonts/iosevka.woff2' } } }}>

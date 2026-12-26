@@ -17,6 +17,14 @@ test('bundled Noto Sans Mono is the default for text, buttons and keypaths', asy
   expect(await page.evaluate(() => document.fonts.check('16px "Noto Sans Mono"', 'Ag'))).toBe(true);
 });
 
+test('bundled Playpen Sans is declared for Latin and Vietnamese text', async ({ page }) => {
+  await page.goto('/fonts');
+  await expect(page.locator(keypath).first()).toBeVisible();
+  const loaded = await page.evaluate(async () => (await document.fonts.load('16px "Playpen Sans"', 'Ag ếă')).length);
+  expect(loaded).toBeGreaterThanOrEqual(2);
+  expect(await page.evaluate(() => document.fonts.check('16px "Playpen Sans"', 'Ag ếă'))).toBe(true);
+});
+
 test('text and keypath fonts change independently and immediately', async ({ page }) => {
   await page.goto('/fonts');
   await button(page, 'text: serif').click();

@@ -5,6 +5,7 @@
   import { root_input_frame } from '../input-frames.js';
   import FloodOverlay from './FloodOverlay.svelte';
   import '../fonts/noto-sans-mono.css';
+  import '../fonts/playpen-sans.css';
 
   let { children, options = {} }: { children: Snippet; options?: KeyflowOptions } = $props();
   provide_input_frame(root_input_frame);

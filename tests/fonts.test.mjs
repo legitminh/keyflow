@@ -1,10 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { font_stack, quote_font_family, default_font_stack, default_font_family, resolve_font_stack } from '../dist/fonts.js';
+import { font_stack, quote_font_family, default_font_stack, default_font_family, playful_font_family, playful_font_stack, resolve_font_stack } from '../dist/fonts.js';
 
 test('the bundled Noto Sans Mono heads the default stack', () => {
   assert.equal(default_font_family, 'Noto Sans Mono');
   assert.equal(default_font_stack, "'Noto Sans Mono', ui-monospace, monospace");
+});
+
+test('the bundled Playpen Sans heads the playful stack, a verbatim stack', () => {
+  assert.equal(playful_font_family, 'Playpen Sans');
+  assert.equal(playful_font_stack, "'Playpen Sans', system-ui, sans-serif");
+  assert.deepEqual(resolve_font_stack(playful_font_stack), [playful_font_stack, null]);
 });
 
 test('family names get quoted with Noto Sans Mono fallbacks; stacks pass through', () => {
