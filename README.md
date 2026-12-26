@@ -255,20 +255,22 @@ Font choices are saved as preferences, like the theme; the `fonts` option is the
 
 ## Required user settings
 
-Every Keyflow app must give its users a settings screen (for example a page or dialog opened from a settings icon) with these three controls. They are part of Keyflow's accessibility contract, so an app is not complete without them:
+Every Keyflow app must give its users a settings screen (for example a page or dialog opened from a settings icon) with these four controls. They are part of Keyflow's accessibility contract, so an app is not complete without them:
 
 | Setting | What users choose | Built-in control | State API |
 | --- | --- | --- | --- |
 | Color theme | Each configured palette, plus `system` | `ThemeToggle` (cycles) | `themes`, `state_theme.theme_id`, `set_theme_id(id)` |
 | Keypath display | Show or hide shortcut labels | `KeypathToggle` | `keypath_visibility.visible`, `.set()`, `.toggle()` |
+| Interface language | english, 简体中文, 繁體中文, tiếng việt in quốc ngữ or in siêw việt | `LanguageMenu` (the ê/中 icon and a menu) | `language.current`, `language.set(id)`, `say(text)`, `localized(copy)` |
 | Box size (min-box scaling) | Smaller or larger: every control, gap and font derived from `--min-box` scales with it | Two `Button`s that multiply the current value by 0.75 and 1.25 | `min_box.value`, `min_box.set(px)` |
 
 Practices:
 
-- Put the three together on the settings screen, not scattered across other pages. Keep each one reachable by keyboard: use Keyflow `Button`s (one per theme, `shown`/`hidden`) or the built-in toggles.
+- Put the four together on the settings screen, not scattered across other pages. Keep each one reachable by keyboard: use Keyflow `Button`s (one per theme, `shown`/`hidden`) or the built-in toggles.
 - Offer `system` as a theme choice, and show which choice is current.
 - Scale box size by multiplying, not adding: one button sets `min_box.value * 0.75`, the other `min_box.value * 1.25`, so each press changes the layout by the same proportion at any size. Do not offer a text field for it. Show the current value, round to whole pixels, clamp to a range your layout supports, and offer a reset to your default.
-- Do not persist these yourself. Keyflow saves them in `localStorage` and restores them on load; an app's own preferences (such as an interface language) belong on the same screen but in the app's own storage.
+- Do not persist these yourself. Keyflow saves them in `localStorage` and restores them on load; an app's own preferences belong on the same screen but in the app's own storage.
+- Write every piece of interface text through `say` or `localized` (see [Interface language](#interface-language)), so the language setting reaches all of it.
 - Start with `keypathVisible: 'auto'` (see [Keypath visibility](#keypath-visibility)) so the first run suits the device.
 
 ```svelte
@@ -284,6 +286,30 @@ Practices:
 <Button on_close={() => keypath_visibility.set(false)}>hidden</Button>
 <Button on_close={() => scale(0.75)}>× 0.75</Button> {min_box.value} px <Button on_close={() => scale(1.25)}>× 1.25</Button>
 ```
+
+## Interface language
+
+Every Keyflow app is multilingual. The interface language is a saved preference like the theme: until the reader chooses one, it follows the browser (`language: 'auto'`, the default option), and `language.set(id)` saves a choice and sets the document's `lang`. The languages are `en`, `zh` (Simplified), `zh-Hant` (Traditional), `vi` (Vietnamese in quốc ngữ) and `vi-sieuviet` (the same Vietnamese in siêw việt). `LanguageMenu` offers them on the settings screen, each named in itself; pass `languages` to offer fewer.
+
+Write text once a language and read it in the current one. English is required; a missing translation falls back from Traditional to Simplified Chinese, and anything else to English. siêw việt is never written by hand: it is the `vi` text converted by rule (`to_sieuviet`, from the [siêw việt keyboard](https://legitminh.github.io/sieuviet.site/)). In `vi`, `⟦…⟧` keeps a quoted quốc ngữ spelling unconverted; in any language, `⟪…⟫` shows the quốc ngữ inside it in siêw việt.
+
+```svelte
+<script lang="ts">
+  import { LanguageMenu, localized, say } from '@legitminh/keyflow';
+  const copy = $derived(localized({
+    en: { title: 'settings', players: '{count} players' },
+    vi: { title: 'cài đặt', players: '{count} người chơi' },
+    zh: { title: '设置', players: '{count} 名玩家' },
+    'zh-Hant': { title: '設定', players: '{count} 名玩家' }
+  }));
+</script>
+
+<h1>{copy.title}</h1>
+<p>{say({ en: 'hello', vi: 'xin chào', zh: '你好' })}</p>
+<LanguageMenu />
+```
+
+`say(text, values)` and `text_in(language, text, values)` replace `{name}` placeholders. `vietnamese(source)` writes a Vietnamese name in the reader's spelling. Keyflow's own defaults (`back`, `click to edit`, keypath labels) follow the language.
 
 ## Static shortcuts
 
@@ -376,7 +402,7 @@ Run `pnpm demo` and visit `/static` for static sequences, OS previews and dynami
 
 ### Hold to repeat and icons
 
-`repeat` makes a button a continuous setter: it acts as the press begins and keeps acting while it is held, by key or pointer, and a tap still acts once. `Icon` draws common line icons (arrows, horizontal, vertical, rotate, chevrons, plus, minus, x, check, reset, search, image, upload, trash, crop, layers, magnet, settings). See [hold to repeat](docs/interactions.md#hold-to-repeat) and `/repeat`.
+`repeat` makes a button a continuous setter: it acts as the press begins and keeps acting while it is held, by key or pointer, and a tap still acts once. `Icon` draws common line icons (arrows, horizontal, vertical, rotate, chevrons, plus, minus, x, check, reset, search, image, upload, trash, crop, layers, magnet, language, settings). See [hold to repeat](docs/interactions.md#hold-to-repeat) and `/repeat`.
 
 ```svelte
 <Button repeat on_close={() => zoom(1.1)}><Icon name="plus" label="zoom in" /></Button>

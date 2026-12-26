@@ -13,10 +13,11 @@
   import type { TextBoxExitReason } from '../textbox.js';
   import type { MarkedRange, TextComposition, TextInputMethod } from '../text-input-method.js';
   import ButtonDisplay from './ButtonDisplay.svelte';
+  import { say } from '../stores/language.svelte.js';
   import StaticButtonDisplay from './StaticButtonDisplay.svelte';
 
   let { value = $bindable(''), enterTrigger, exitTrigger = 'escape', priority = 0, showEntry = true,
-    label = 'text input', placeholder = 'click to edit', rows = 4, disabled = false,
+    label = 'text input', placeholder: placeholderText, rows = 4, disabled = false,
     wrap = 'soft', singleLine = false, exitOnClickOutside = true, exitOnShiftEnter = true, autoSelectAllContent = false,
     resizePause = false, inputMethod, class: className = '', onenter, onexit, oninput, ...attributes }: {
     value?: string; enterTrigger?: Shortcut | null; exitTrigger?: Shortcut; priority?: number;
@@ -40,6 +41,7 @@
     onexit?: (value: string, reason: TextBoxExitReason) => void;
     oninput?: (event: Event) => void;
   } & Omit<HTMLTextareaAttributes, 'value' | 'children' | 'oninput' | 'class' | 'wrap'> = $props();
+  const placeholder = $derived(placeholderText ?? say({ en: 'click to edit', vi: 'bấm để sửa', zh: '点击编辑', 'zh-Hant': '點擊編輯' }));
 
   const parent = get_input_frame();
   const frame = create_input_frame({ name: 'textbox' });
