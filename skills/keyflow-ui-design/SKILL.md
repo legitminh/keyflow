@@ -223,13 +223,14 @@ If a fixed or sticky element (a virtual keyboard dock, a nav bar) overlays conte
 
 ### List design styles
 
-Three styles cover lists. Pick by what the user does with the list:
+Four styles cover lists. Pick by what the user does with the list:
 
 | The user... | Style |
 | --- | --- |
 | edits a list: adds, changes, removes entries | array editor with toolbar |
 | picks one of a known set that fits a few screens | array selection |
 | picks one of many, or by kind | array searchable selection |
+| edits or browses a hierarchy: folders, layers, window splits, outlines | tree editor |
 
 They nest: the editor's insert and edit tools open an array selection (or a searchable one) to choose the entry.
 
@@ -373,6 +374,31 @@ When the items are pictures (image search results, photos, thumbnails, layouts),
 ```
 
 A pane is `{ id, width, height, label, src? }`; only `width / height` matters for layout. Pass a `pane` snippet to draw something other than an image. For one picture shown whole (a floating reference, a preview), `pane_size(width, height, 12 * min_box.value)` keeps its aspect with the longer side at 12 cells.
+
+### Tree editor
+
+Every hierarchy uses one pattern, `TreeEditor`, so files and folders, layers and window splits are browsed, chosen and moved the same way. Do not build another layer list, folder browser or outline.
+
+1. **Toolbar on the chosen node.** A `role="toolbar"` stream acts on the chosen node: the app's tools first (`tools` snippet: add, remove, wrap in a new branch, settings), then **move**. Choosing a node is the only way to aim the tools.
+2. **Outline below**, from `view` down. Every node is a button that chooses it, marked `✓`; a branch whose children are hidden ends in `▸`. Above the outline's top, a button with ↑ goes to its parent.
+3. **Depth**: `depth={1}` is drill-down, a larger number or `Infinity` an outline. The default, `'auto'`, shows the deepest level that keeps the outline within 16 nodes (`budget`), and never less than one. Folded branches (`folded`) and branches whose children are not loaded (`branch: true`) stay closed. The branches holding the chosen node always open, and so does the chosen branch unless it is folded, so choosing a closed branch opens it and every node is reachable.
+4. **Re-rooting** (`reroot`): in a large tree (a file system), choosing a branch opens it, and the app moves `view` there. In a small tree (layers, splits) the outline stays at the root and choosing only selects.
+5. **Move is a tool in hand**: it replaces the toolbar with ⎋, then **move up** and **move down** among siblings (only where siblings have an order the person sets, `ordered`), **move out** to the parent's level, and **relocate…**. Relocate asks where the node goes: choose the new parent branch in the outline, or, in a re-rooting tree, open it and choose **move here**. Tools that help find the place, such as search, stay beside move here (`find`). ⎋ steps back one level: relocate, then move.
+6. **A tool in hand owns Escape.** A pane around the tree gives up its own Escape while `moving` is true (`exitTrigger={moving ? null : 'escape'}` on a `SubKeyframe`). The tree editor turns `moving` on before it draws its ⎋ and off after removing it, so the two never hold Escape at once.
+7. **Branches are never made empty.** Add a branch by wrapping the chosen node (`tree_wrap`), not as an empty child. When removing can empty a branch, check `tree_empty_branches` before the person leaves, and say which branch needs something.
+8. **The app carries out moves.** `onmove(id, move)` receives `'up' | 'down' | 'out' | { into }`; `tree_move` does it for a tree in memory, and an app with storage (a file system) does it there.
+
+Pass a `row` snippet to draw rows with more than a name (icons, a status, drop targets); it receives the row's `depth`, `selected`, `collapsed`, `target` and `choose`.
+
+```svelte
+<TreeEditor {root} {selected} label="layers" name={(node) => node.name} bind:moving
+  onselect={(id) => selected = id} onmove={(id, move) => root = tree_move(root, id, move)}>
+  {#snippet tools()}
+    <Button on_close={addLayer}><Icon name="plus" /> layer</Button>
+    <Button on_close={() => root = tree_wrap(root, selected, newFolder())}><Icon name="plus" /> folder</Button>
+  {/snippet}
+</TreeEditor>
+```
 
 ## 4. There is always a way back
 

@@ -405,6 +405,24 @@ Run `pnpm demo` and visit `/static` for static sequences, OS previews and dynami
 
 `pane_rows(aspects, width, gap, min, max)` is the layout on its own, and `pane_size(width, height, max)` sizes one pane shown whole, keeping its aspect. See `/panes` in the demo.
 
+### Tree editor
+
+`TreeEditor` is the one pattern for hierarchies: files and folders, layers, window splits. A toolbar acts on the chosen node (the app's `tools`, then the built-in move tool); an outline below shows the tree from `view` down, `depth` levels deep: `1` drills down, `Infinity` shows everything, and `'auto'` (the default) shows the deepest level that fits 16 nodes (`budget`). With `reroot`, choosing a branch opens it, as in a file browser. The move tool replaces the toolbar with ⎋, move up, move down (`ordered`), move out and relocate, which asks for the new parent. `onmove(id, move)` carries out a move; `tree_move` does it for a tree in memory.
+
+```svelte
+<script lang="ts">
+  import { TreeEditor, tree_move, type TreeNode } from '@legitminh/keyflow';
+  let root = $state<TreeNode>({ id: 'root', children: [{ id: 'a' }, { id: 'b', children: [{ id: 'c' }] }] });
+  let selected = $state('root');
+</script>
+
+<TreeEditor {root} {selected} label="outline" onselect={(id) => selected = id} onmove={(id, move) => root = tree_move(root, id, move)} />
+```
+
+A partly loaded tree (a file system) passes `can_enter(id, target)` to decide where a node may go, binds `relocating` (and `relocating_name`) to its own relocation and ends it once the move is done, draws its own rows and way up with the `row` and `up` snippets, and keeps tools that help find a destination (search) beside move here with `find`. `relocate(id, label)` starts relocating from outside, for example several chosen nodes.
+
+A node with `children` is a branch, `branch: true` marks one whose children are not loaded, and `folded` keeps one closed; the branches holding the chosen node are always open, and so is the chosen branch unless it is folded, so choosing a closed branch opens it. `tree_find`, `tree_path`, `tree_parent`, `tree_walk`, `tree_insert`, `tree_remove`, `tree_update`, `tree_wrap`, `tree_moves`, `tree_can_enter`, `tree_depth` and `tree_empty_branches` work on any such tree. See `/tree` in the demo.
+
 ## Keyboard paging and pointer scrolling
 
 The document’s down/up controls stay available whenever content overflows, including with `lockstep: false`. Their shortcuts and pointer activation still animate between content boundaries. `lockstep` controls mouse-wheel and touch scrolling: true converts those gestures to pages; false keeps native scrolling. Both modes use the same smooth native scroll function and current position, including after wheel scrolling. The preference never disables keyboard paging.

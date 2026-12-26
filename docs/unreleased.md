@@ -2,6 +2,8 @@
 
 ## Changes
 
+- `TreeEditor`: one pattern for every hierarchy (folders, layers, window splits). A toolbar acts on the chosen node, with the app's tools and a move tool (move up, move down, move out, relocate); an outline shows the tree from `view` down, `depth` levels deep, by default as many levels as fit 16 nodes; `reroot` opens branches as in a file browser. A partly loaded tree decides moves with `can_enter`, binds `relocating` and `relocating_name`, and draws rows and the way up with `row` and `up`; `find` keeps search beside move here; a pane around the tree gives up Escape while `moving`. New exports `TreeEditor`, `TREE_BUDGET`, `tree_find`, `tree_path`, `tree_parent`, `tree_walk`, `tree_is_branch`, `tree_depth`, `tree_empty_branches`, `tree_update`, `tree_insert`, `tree_remove`, `tree_wrap`, `tree_can_enter`, `tree_moves`, `tree_move` and the `TreeNode`, `TreeMove` and `TreeRow` types. The design skill gains the tree editor list style. See `/tree`.
+- `Icon` gains `window-split`: a window in three, two squares on the left and a tall rectangle on the right, round only at its outer corners.
 - `repeat={{ accelerate }}`: the longer a control is held, the faster it steps; a tap is still one step. With `step`, a hold sets the value smoothly, by fractions of a step. `hold_speed` is the curve. See [interactions](interactions.md#hold-to-repeat).
 - Sliders: `accelerate` for their held controls, and `loop` for a value whose ends meet, such as an angle. See [sliders](sliders-and-colors.md).
 - The design skill: held setters accelerate, angles loop, and the transform tool's new keys.
