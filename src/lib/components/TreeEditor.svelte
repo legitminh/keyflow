@@ -2,7 +2,8 @@
   Tree editor: one pattern for every hierarchy (files and folders, layers, window splits). A toolbar
   acts on the chosen node; below it an outline shows the tree from `view` down, `depth` levels deep
   (automatic by default: as many levels as fit 16 nodes, at least one). Every node is a button that
-  chooses it. The app's tools come first in the toolbar; the move tool replaces the toolbar while it
+  chooses it. The app's tools come first in the toolbar,
+  then what can be added (`+ layer`) and removed (`- layer`); the move tool replaces the toolbar while it
   is in hand: up and down among siblings, out to the parent's level, and relocate, which asks where
   the node goes. In a tree that re-roots (`reroot`), choosing a branch opens it, so relocating means
   opening the destination and choosing "move here"; elsewhere the destination is chosen in place.
@@ -12,9 +13,9 @@
   import Button from './Button.svelte';
   import ExitButton from './ExitButton.svelte';
   import Icon from './Icon.svelte';
-  import { TREE_BUDGET, tree_can_enter, tree_depth, tree_find, tree_is_branch, tree_moves, tree_parent, tree_path, type TreeMove, type TreeNode, type TreeRow } from '../tree.js';
+  import { TREE_BUDGET, tree_can_enter, tree_depth, tree_find, tree_is_branch, tree_moves, tree_parent, tree_path, type TreeMove, type TreeNode, type TreeRow, type TreeTool } from '../tree.js';
 
-  let { root, selected, onselect, onmove, name = (node) => node.id, row: rowSnippet, up: upSnippet, tools, find, move_tool = true, ordered = true,
+  let { root, selected, onselect, onmove, name = (node) => node.id, row: rowSnippet, up: upSnippet, tools, add = [], remove, find, move_tool = true, ordered = true,
     view, reroot = false, depth = 'auto', budget = TREE_BUDGET, can_enter = (id, target) => tree_can_enter(root, id, target), moving = $bindable(false), relocating = $bindable(), relocating_name = $bindable(''), disabled = false, label = 'tree' }: {
     root: N;
     /** Id of the chosen node, which the tools act on. */
@@ -28,8 +29,12 @@
     row?: Snippet<[N, TreeRow]>;
     /** Draws the way to the outline top's parent instead of the default ↑ button; it receives the parent and what choosing it does. */
     up?: Snippet<[N, () => void]>;
-    /** The app's tools, shown in the toolbar before move while no tool replaces it. */
+    /** The app's own tools, shown first in the toolbar while no tool replaces it. */
     tools?: Snippet;
+    /** What can be added, each shown as `+ label` after the app's tools. */
+    add?: TreeTool[];
+    /** Removes the chosen node, shown as `- label` after what can be added. */
+    remove?: TreeTool;
     /** Tools that help find where a relocated node goes (search), shown beside move here. */
     find?: Snippet;
     move_tool?: boolean;
@@ -121,6 +126,8 @@
       <Button disabled={disabled || !moves.relocate} on_close={() => relocate(selected)}>relocate…</Button>
     {:else if !moving}
       {@render tools?.()}
+      {#each add as tool (tool.label)}<Button disabled={disabled || tool.disabled} on_close={() => { void tool.run(); }}>+ {tool.label}</Button>{/each}
+      {#if remove}<Button disabled={disabled || remove.disabled} on_close={() => { void remove.run(); }}>- {remove.label}</Button>{/if}
       {#if move_tool}<Button disabled={disabled || !moves.relocate} on_close={() => { moving = true; }}>move</Button>{/if}
     {/if}
   </div>

@@ -30,6 +30,16 @@ test('tree editor chooses nodes, moves them with the move tool, and relocates in
   await expect(tools(page).getByRole('button', { name: named('move') })).toBeVisible();
 });
 
+test('adding and removing are + and - tools before move, named by what they act on', async ({ page }) => {
+  await page.goto('/tree');
+  await expect(tools(page).getByRole('button')).toHaveText([/\+ tab$/, /\+ layout$/, /- layout$/, /move$/]);
+  await expect(tools(page).getByRole('button', { name: named('- layout') })).toBeDisabled();
+  await tools(page).getByRole('button', { name: named('+ tab') }).click();
+  await expect(outline(page).getByRole('button', { name: named('tab 4 ✓') })).toBeVisible();
+  await press(page, tools(page).getByRole('button', { name: named('- tab') }));
+  expect(ids(await shape(page))).toEqual(['root', ['t1', ['l1', ['t2', 't3']]]]);
+});
+
 test('a re-rooting tree opens branches and relocates with move here', async ({ page }) => {
   await page.goto('/tree?reroot');
   await outline(page).getByRole('button', { name: named('tab 1') }).click();

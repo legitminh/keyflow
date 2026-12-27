@@ -433,7 +433,7 @@ Run `pnpm demo` and visit `/static` for static sequences, OS previews and dynami
 
 ### Tree editor
 
-`TreeEditor` is the one pattern for hierarchies: files and folders, layers, window splits. A toolbar acts on the chosen node (the app's `tools`, then the built-in move tool); an outline below shows the tree from `view` down, `depth` levels deep: `1` drills down, `Infinity` shows everything, and `'auto'` (the default) shows the deepest level that fits 16 nodes (`budget`). With `reroot`, choosing a branch opens it, as in a file browser. The move tool replaces the toolbar with ⎋, move up, move down (`ordered`), move out and relocate, which asks for the new parent. `onmove(id, move)` carries out a move; `tree_move` does it for a tree in memory.
+`TreeEditor` is the one pattern for hierarchies: files and folders, layers, window splits. A toolbar acts on the chosen node (the app's `tools`, what can be added and removed, then the built-in move tool); an outline below shows the tree from `view` down, `depth` levels deep: `1` drills down, `Infinity` shows everything, and `'auto'` (the default) shows the deepest level that fits 16 nodes (`budget`). With `reroot`, choosing a branch opens it, as in a file browser. The move tool replaces the toolbar with ⎋, move up, move down (`ordered`), move out and relocate, which asks for the new parent. `onmove(id, move)` carries out a move; `tree_move` does it for a tree in memory. Adding and removing are always `+` and `-`: `add={[{ label: 'layer', run: addLayer }]}` shows **+ layer**, and `remove={{ label: 'layer', run: removeLayer }}` shows **- layer**; both take `disabled`.
 
 ```svelte
 <script lang="ts">

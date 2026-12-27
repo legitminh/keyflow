@@ -23,6 +23,9 @@ export interface TreeRow {
   disabled: boolean;
 }
 
+/** A tool that adds a kind of node or removes the chosen one. `label` names the kind (`layer`); the tree editor puts + or - before it. */
+export interface TreeTool { label: string; run: () => void | Promise<void>; disabled?: boolean }
+
 /** Nodes shown by default when the depth is automatic. */
 export const TREE_BUDGET = 16;
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Keyflow, Document, LineText, TreeEditor, Button, Icon, SubKeyframe, tree_find, tree_insert, tree_move, tree_parent, tree_remove, tree_wrap, tree_is_branch, type TreeNode } from '../../src/lib/index.js';
+  import { Keyflow, Document, LineText, TreeEditor, SubKeyframe, tree_find, tree_insert, tree_move, tree_parent, tree_remove, tree_wrap, tree_is_branch, type TreeNode } from '../../src/lib/index.js';
   import '../../src/lib/styles.css';
 
   // A window split: layouts are branches, tabs are leaves. `?reroot` shows the file-browser behavior.
@@ -47,11 +47,7 @@
 
 {#snippet tree()}
   <TreeEditor {root} {selected} {reroot} view={reroot ? view : undefined} bind:moving bind:relocating label="demo tree" name={(node) => node.name}
-    onselect={choose} onmove={(id, move) => { root = tree_move(root, id, move); relocating = undefined; }}>
-    {#snippet tools()}
-      <Button on_close={addTab}><Icon name="plus" /> tab</Button>
-      <Button disabled={chosen.id === 'root'} on_close={addLayout}><Icon name="plus" /> layout</Button>
-      <Button disabled={chosen.id === 'root'} on_close={remove}><Icon name="trash" /> remove</Button>
-    {/snippet}
-  </TreeEditor>
+    onselect={choose} onmove={(id, move) => { root = tree_move(root, id, move); relocating = undefined; }}
+    add={[{ label: 'tab', run: addTab }, { label: 'layout', run: addLayout, disabled: chosen.id === 'root' }]}
+    remove={{ label: tree_is_branch(chosen) ? 'layout' : 'tab', run: remove, disabled: chosen.id === 'root' }} />
 {/snippet}

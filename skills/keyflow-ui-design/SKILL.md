@@ -379,7 +379,7 @@ A pane is `{ id, width, height, label, src? }`; only `width / height` matters fo
 
 Every hierarchy uses one pattern, `TreeEditor`, so files and folders, layers and window splits are browsed, chosen and moved the same way. Do not build another layer list, folder browser or outline.
 
-1. **Toolbar on the chosen node.** A `role="toolbar"` stream acts on the chosen node: the app's tools first (`tools` snippet: add, remove, wrap in a new branch, settings), then **move**. Choosing a node is the only way to aim the tools.
+1. **Toolbar on the chosen node.** A `role="toolbar"` stream acts on the chosen node: the app's own tools first (`tools` snippet: settings, search), then what can be added and removed, then **move**. Adding is always **+** and removing **-**, followed by the kind of node (`+ layer`, `- layer`), never the words add, delete or remove: pass `add` and `remove`, and the tree editor writes the signs. Choosing a node is the only way to aim the tools.
 2. **Outline below**, from `view` down. Every node is a button that chooses it, marked `✓`; a branch whose children are hidden ends in `▸`. Above the outline's top, a button with ↑ goes to its parent.
 3. **Depth**: `depth={1}` is drill-down, a larger number or `Infinity` an outline. The default, `'auto'`, shows the deepest level that keeps the outline within 16 nodes (`budget`), and never less than one. Folded branches (`folded`) and branches whose children are not loaded (`branch: true`) stay closed. The branches holding the chosen node always open, and so does the chosen branch unless it is folded, so choosing a closed branch opens it and every node is reachable.
 4. **Re-rooting** (`reroot`): in a large tree (a file system), choosing a branch opens it, and the app moves `view` there. In a small tree (layers, splits) the outline stays at the root and choosing only selects.
@@ -392,12 +392,9 @@ Pass a `row` snippet to draw rows with more than a name (icons, a status, drop t
 
 ```svelte
 <TreeEditor {root} {selected} label="layers" name={(node) => node.name} bind:moving
-  onselect={(id) => selected = id} onmove={(id, move) => root = tree_move(root, id, move)}>
-  {#snippet tools()}
-    <Button on_close={addLayer}><Icon name="plus" /> layer</Button>
-    <Button on_close={() => root = tree_wrap(root, selected, newFolder())}><Icon name="plus" /> folder</Button>
-  {/snippet}
-</TreeEditor>
+  onselect={(id) => selected = id} onmove={(id, move) => root = tree_move(root, id, move)}
+  add={[{ label: 'layer', run: addLayer }, { label: 'folder', run: () => root = tree_wrap(root, selected, newFolder()) }]}
+  remove={{ label: 'layer', run: removeLayer, disabled: selected === root.id }} />
 ```
 
 ## 4. There is always a way back
