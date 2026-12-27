@@ -165,10 +165,10 @@
   .keyflow-tree-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--min-box) / 8); }
   .keyflow-tree-hint { margin: 0; padding-block: calc(var(--min-box) / 8); }
   .keyflow-tree, .keyflow-tree ul { list-style: none; margin: 0; padding: 0; }
-  /* Each level indents by half a box, with a line showing which branch it belongs to. */
-  .keyflow-tree ul { margin-inline-start: calc(var(--min-box) / 4); padding-inline-start: calc(var(--min-box) / 4);
-    border-inline-start: 1px solid color-mix(in srgb, var(--primary, #111) 25%, transparent); }
+  /* Rows are plain lines of text without borders: each level indents by half a box, and the chosen row is bold. */
+  .keyflow-tree ul { margin-inline-start: calc(var(--min-box) / 2); }
   .keyflow-tree-node { min-width: 0; }
-  .keyflow-tree-node.selected > :global(*:first-child) { outline: 2px solid var(--primary, #111); outline-offset: -2px; }
+  /* A row can be empty (a file browser's own folder); its children are not the chosen row. */
+  .keyflow-tree-node.selected > :global(*:first-child:not(ul)) { font-weight: bold; }
   .keyflow-tree-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

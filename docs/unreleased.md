@@ -2,6 +2,7 @@
 
 ## Changes
 
+- **Changed:** `TreeEditor` rows are plain lines of text: no box around the chosen row, which is bold instead, and no lines beside the levels, which are only indented.
 - **Changed:** Escape is drawn as an icon, an arrow leaving an open circle, instead of the font's ⎋: in keypaths, exits, text field hints and on-screen keyboards. `format_shortcut`, `key_symbols` and `exit_symbol` still return ⎋, and it is still the text of the label. New export `KeyText` draws a label from them the same way.
 - `Icon` gains `escape`, and the stylesheet gains `--keyflow-escape-icon`, the same shape as a CSS mask image.
 - `TreeEditor` adds and removes with `+` and `-` by default: `add` lists what can be added (`+ layer`) and `remove` removes the chosen node (`- layer`), after the app's `tools` and before move. New type `TreeTool`. The design skill asks for the signs instead of the words.

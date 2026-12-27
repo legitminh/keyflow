@@ -18,6 +18,12 @@ test('tree editor chooses nodes, moves them with the move tool, and relocates in
   await expect(outline(page).getByRole('button')).toHaveCount(5);
   await press(page, outline(page).getByRole('button', { name: named('tab 1') }));
   await expect(outline(page).getByRole('button', { name: named('tab 1 ✓') })).toBeVisible();
+  // Rows are plain text lines: nothing in the outline is boxed, and only the chosen row is bold.
+  expect(await outline(page).evaluate((list) => [...list.querySelectorAll('ul, li, li > :first-child')].filter((element) => {
+    const { outlineStyle, borderInlineStartWidth } = getComputedStyle(element);
+    return outlineStyle !== 'none' && !element.matches(':focus-visible') || element.matches('ul, li') && borderInlineStartWidth !== '0px';
+  }).length)).toBe(0);
+  expect(await outline(page).evaluate((list) => [...list.querySelectorAll('button')].filter((button) => Number(getComputedStyle(button).fontWeight) >= 700).length)).toBe(1);
   await tools(page).getByRole('button', { name: named('move') }).click();
   await tools(page).getByRole('button', { name: named('move down') }).click();
   expect(ids(await shape(page))).toEqual(['root', [['l1', ['t2', 't3']], 't1']]);
