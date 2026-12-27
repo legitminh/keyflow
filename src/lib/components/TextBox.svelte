@@ -1,4 +1,5 @@
 <script lang="ts">
+  import KeyText from './KeyText.svelte';
   import { onDestroy, onMount, tick, untrack } from 'svelte';
   import type { HTMLTextareaAttributes } from 'svelte/elements';
   import { create_input_frame, input_frame_manager, active_input_frame, type InputFrameController } from '../input-frames.js';
@@ -259,7 +260,7 @@
         oninput?.(event);
         syncBackdrop();
       }}></textarea>
-    <p id={descriptionId} class="editor-status" role="status">{exitHint}</p>
+    <p id={descriptionId} class="editor-status" role="status"><KeyText text={exitHint} /></p>
   </section>
 </div>
 

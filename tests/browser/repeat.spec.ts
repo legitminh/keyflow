@@ -88,6 +88,8 @@ test('an exit always shows one escape symbol, and says what it does', async ({ p
   const left = page.getByRole('status', { name: 'left' }), exit = page.getByRole('button', { name: 'leave', exact: true });
   await expect(exit).toHaveText('⎋'); await expect(exit).toHaveAttribute('title', 'leave');
   await expect(page.getByRole('button', { name: 'leave by pointer' })).toHaveText('⎋');
+  // It is drawn as an icon, by the keypath and by the button itself.
+  for (const name of ['leave', 'leave by pointer']) await expect(page.getByRole('button', { name, exact: true }).locator('[data-icon=escape]')).toHaveCount(1);
   await page.keyboard.press('Escape'); await expect(left).toHaveText('left 1');
   await exit.click(); await expect(left).toHaveText('left 2');
   await page.getByRole('button', { name: 'leave by pointer' }).click(); await expect(left).toHaveText('left 3');

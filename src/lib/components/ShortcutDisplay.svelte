@@ -16,6 +16,7 @@
 
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import KeyText from './KeyText.svelte';
   import { flood } from '../actions/flood.js';
   import { keypath_visibility, keypath_fit } from '../stores/keypath.svelte.js';
   import { observe_viewports, usable_viewport, type ViewportBounds } from '../viewport.js';
@@ -76,13 +77,13 @@
   <div class="route" class:too_big aria-hidden={overlay ? true : undefined}
     use:flood={{ enabled: !too_big && floods && hue !== undefined, active: complete, color: flood_color }}>
     {#if entered}
-      <div class="enter_route">{entered}</div>
+      <div class="enter_route"><KeyText text={entered} /></div>
     {/if}
     {#if pending}
-      <div class="pending_route">{pending}</div>
+      <div class="pending_route"><KeyText text={pending} /></div>
     {/if}
     {#if reserved && !overlay}
-      <div class="reserved_route" class:padding={!!(entered || pending)} aria-hidden="true">{reserved}</div>
+      <div class="reserved_route" class:padding={!!(entered || pending)} aria-hidden="true"><KeyText text={reserved} /></div>
     {/if}
   </div>
   {/if}

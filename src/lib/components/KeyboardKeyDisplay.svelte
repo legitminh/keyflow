@@ -5,6 +5,7 @@
   import { key_color_hue } from '../colors.js';
   import { key_hue_color } from '../stores/color-engine.svelte.js';
   import { format_shortcut } from '../shortcuts.js';
+  import KeyText from './KeyText.svelte';
   import { press_virtual_key, type VirtualKeyHandler } from '../input-events.js';
   import { input_platform } from '../input-frames.js';
 
@@ -23,7 +24,7 @@
   aria-label={label ?? key} {disabled}
   onpointerdown={(event) => event.preventDefault()}
   onclick={() => press_virtual_key(key, onkey)}>
-  {#if children}{@render children()}{:else}<span aria-hidden="true">[{text}]</span>{/if}
+  {#if children}{@render children()}{:else}<span aria-hidden="true">[<KeyText {text} />]</span>{/if}
 </button>
 
 <style>

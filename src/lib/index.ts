@@ -11,6 +11,7 @@ export { default as StaticButton } from './components/StaticButton.svelte';
 export { default as StaticButtonDisplay } from './components/StaticButtonDisplay.svelte';
 export { default as ExitButton } from './components/ExitButton.svelte';
 export { default as ExitSymbol } from './components/ExitSymbol.svelte';
+export { default as KeyText } from './components/KeyText.svelte';
 export { default as HoldLayer } from './components/HoldLayer.svelte';
 export { key_symbols, exit_symbol, format_shortcut, parse_shortcut, shortcut_parts, detect_shortcut_platform, type Shortcut, type ShortcutPlatform } from './shortcuts.js';
 export {

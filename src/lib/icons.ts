@@ -12,6 +12,8 @@ export const ICONS = {
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   'chevron-left': '<path d="m15 18-6-6 6-6"/>',
   'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+  /** The Escape key and every exit, ⎋: an arrow leaving an open circle. */
+  escape: '<path d="M13 2.05A10 10 0 1 1 2.05 13"/><path d="M12 12 2 2"/><path d="M2 8V2h6"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
   minus: '<path d="M5 12h14"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',

@@ -5,6 +5,7 @@
   import { key_color_hue } from '../colors.js';
   import { key_hue_color } from '../stores/color-engine.svelte.js';
   import { format_shortcut } from '../shortcuts.js';
+  import KeyText from './KeyText.svelte';
   import { press_virtual_key, type VirtualKeyHandler } from '../input-events.js';
   import { input_platform } from '../input-frames.js';
   import {
@@ -104,11 +105,11 @@
   onlostpointercapture={(event) => { if (event.pointerId === pointer) cancel(); }}
   onclick={accessibleClick} onkeydown={keydown} oncontextmenu={(event) => event.preventDefault()}>
   <span class="center" class:selected={dragging && direction === null} aria-hidden="true">
-    {#if children}{@render children()}{:else}{text}{/if}
+    {#if children}{@render children()}{:else}<KeyText {text} />{/if}
   </span>
   {#each directions as side}
     {#if flick[side]}
-      <span class="hint {side}" class:selected={dragging && direction === side} aria-hidden="true">{caption(flick[side]!)}</span>
+      <span class="hint {side}" class:selected={dragging && direction === side} aria-hidden="true"><KeyText text={caption(flick[side]!)} /></span>
     {/if}
   {/each}
 </button>

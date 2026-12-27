@@ -93,18 +93,18 @@ Use repeat only for steps that are safe to apply many times. Never put it on act
 
 ## Exits
 
-Whatever leaves a pane (a menu, a side pane, a dialog, a tool in hand) looks the same everywhere: ⎋. `SubKeyframe` draws it by itself; elsewhere use `ExitButton`.
+Whatever leaves a pane (a menu, a side pane, a dialog, a tool in hand) looks the same everywhere: ⎋, drawn as the `escape` icon (an arrow leaving an open circle), as Escape is in every keypath. `SubKeyframe` draws it by itself; elsewhere use `ExitButton`.
 
 ```svelte
 <ExitButton on_close={() => open = false} />
 <ExitButton label="finish the transform" on_close={finish} />
 ```
 
-The symbol is drawn once: by the button's keypath while keypaths are shown, by the button itself otherwise. `label` (default `back`) is the accessible name and tooltip. The button binds Escape in its frame; pass `keys={null}` when the screen already does, and it is only for the pointer. `ExitSymbol` and `exit_symbol` are for custom controls.
+The symbol is drawn once: by the button's keypath while keypaths are shown, by the button itself otherwise. `label` (default `back`) is the accessible name and tooltip. The button binds Escape in its frame; pass `keys={null}` when the screen already does, and it is only for the pointer. `ExitSymbol` and `exit_symbol` are for custom controls. `KeyText` draws a text of key labels, such as one from `format_shortcut`, with that icon for ⎋; `--keyflow-escape-icon` is the same shape for a CSS `mask`.
 
 ## Icons
 
-`Icon` draws a common line icon in the current color, sized to the text: `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`, `horizontal` (↔) and `vertical` (↕), `rotate-left`, `rotate-right`, the matching `chevron-*`, `plus`, `minus`, `x`, `check`, `reset`, `search`, `image`, `upload`, `trash`, `crop`, `layers`, `magnet` (outlined for off), `magnet-filled` (for on) and `settings` (`icon_names` lists them; `ICONS` holds their SVG). Give `label` when the icon is the control's only content, so the control has a name; omit it when text sits beside the icon. The scroll indicator uses the arrows.
+`Icon` draws a common line icon in the current color, sized to the text: `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`, `horizontal` (↔) and `vertical` (↕), `rotate-left`, `rotate-right`, the matching `chevron-*`, `escape`, `plus`, `minus`, `x`, `check`, `reset`, `search`, `image`, `upload`, `trash`, `crop`, `layers`, `magnet` (outlined for off), `magnet-filled` (for on) and `settings` (`icon_names` lists them; `ICONS` holds their SVG). Give `label` when the icon is the control's only content, so the control has a name; omit it when text sits beside the icon. The scroll indicator uses the arrows.
 
 ## Shared keyboard defaults and individual keys
 
