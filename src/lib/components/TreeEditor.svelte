@@ -7,16 +7,18 @@
   is in hand: up and down among siblings, out to the parent's level, and relocate, which asks where
   the node goes. In a tree that re-roots (`reroot`), choosing a branch opens it, so relocating means
   opening the destination and choosing "move here"; elsewhere the destination is chosen in place.
+  A mouse can also drag a node's button: dropped inside a branch's button the node goes into that branch,
+  and dropped on a button's border (or anywhere on a leaf) it goes into that button's parent.
 -->
 <script lang="ts" generics="N extends TreeNode">
-  import { tick, type Snippet } from 'svelte';
+  import { onDestroy, tick, type Snippet } from 'svelte';
   import Button from './Button.svelte';
   import ExitButton from './ExitButton.svelte';
   import Icon from './Icon.svelte';
   import { TREE_BUDGET, tree_can_enter, tree_depth, tree_find, tree_is_branch, tree_moves, tree_parent, tree_path, type TreeMove, type TreeNode, type TreeRow, type TreeTool } from '../tree.js';
 
   let { root, selected, onselect, onmove, name = (node) => node.id, row: rowSnippet, up: upSnippet, tools, add = [], remove, find, move_tool = true, ordered = true,
-    view, reroot = false, depth = 'auto', budget = TREE_BUDGET, can_enter = (id, target) => tree_can_enter(root, id, target), moving = $bindable(false), relocating = $bindable(), relocating_name = $bindable(''), disabled = false, label = 'tree' }: {
+    view, reroot = false, depth = 'auto', budget = TREE_BUDGET, can_enter = (id, target) => tree_can_enter(root, id, target), can_drag = () => move_tool, moving = $bindable(false), relocating = $bindable(), relocating_name = $bindable(''), disabled = false, label = 'tree' }: {
     root: N;
     /** Id of the chosen node, which the tools act on. */
     selected: string;
@@ -27,7 +29,7 @@
     name?: (node: N) => string;
     /** Draws a whole row instead of the default button. */
     row?: Snippet<[N, TreeRow]>;
-    /** Draws the way to the outline top's parent instead of the default ↑ button; it receives the parent and what choosing it does. */
+    /** Draws the way to the outline top's parent instead of the default ↑ button; it receives the parent and what choosing it does. Dragged nodes can be dropped on it, and on any element with `data-tree-target` set to a branch's id. */
     up?: Snippet<[N, () => void]>;
     /** The app's own tools, shown first in the toolbar while no tool replaces it. */
     tools?: Snippet;
@@ -49,6 +51,8 @@
     budget?: number;
     /** Whether node `id` may be relocated into branch `target`. A tree that is only partly loaded (a file system) decides itself. */
     can_enter?: (id: string, target: string) => boolean;
+    /** Whether the mouse may drag node `id` elsewhere; by default wherever the move tool is offered. */
+    can_drag?: (id: string) => boolean;
     /** Whether the move tool is in hand. */
     moving?: boolean;
     /** Id of the node being relocated while the person finds its place; cleared when it is placed or relocating is cancelled. */
@@ -100,6 +104,95 @@
     if (!reroot) relocating = undefined;
     await move({ into: target }, id);
   }
+  /** Pixels the mouse moves before a press becomes a drag instead of a click. */
+  const DRAG_START = 5;
+  let editor = $state<HTMLElement>(), outline = $state<HTMLElement>();
+  /** The node in the mouse's hand, and the branch it would go into if dropped now. */
+  let drag = $state<{ id: string; x: number; y: number; into?: string }>();
+  let release: (() => void) | undefined;
+  onDestroy(() => release?.());
+
+  /** The box around a row's own buttons, without its children's. */
+  function row_box(node: HTMLElement) {
+    const boxes = [...node.querySelectorAll('button')].filter((button) => button.closest('[data-tree-node]') === node)
+      .map((button) => button.getBoundingClientRect()).filter((box) => box.width && box.height);
+    if (!boxes.length) return undefined;
+    return { left: Math.min(...boxes.map((box) => box.left)), right: Math.max(...boxes.map((box) => box.right)),
+      top: Math.min(...boxes.map((box) => box.top)), bottom: Math.max(...boxes.map((box) => box.bottom)) };
+  }
+  /** The branch under the mouse: inside a branch's button that branch, on a button's border or a leaf its parent. */
+  function aimed_at(x: number, y: number): string | undefined {
+    const element = document.elementFromPoint(x, y);
+    if (!element || !editor?.contains(element)) return undefined;
+    const marked = element.closest<HTMLElement>('[data-tree-target]');
+    if (marked && editor.contains(marked)) return marked.dataset.treeTarget;
+    if (!outline?.contains(element)) return undefined;
+    let nearest: { id: string; box: NonNullable<ReturnType<typeof row_box>>; away: number } | undefined;
+    for (const node of outline.querySelectorAll<HTMLElement>('[data-tree-node]')) {
+      const box = row_box(node);
+      if (!box) continue;
+      const away = Math.max(box.top - y, y - box.bottom, 0);
+      if (!nearest || away < nearest.away) nearest = { id: node.dataset.treeNode!, box, away };
+    }
+    const item = nearest && tree_find(root, nearest.id);
+    if (!nearest || !item) return undefined;
+    const { box } = nearest, border = (box.bottom - box.top) / 4;
+    const inside = x > box.left + border && x < box.right - border && y > box.top + border && y < box.bottom - border;
+    const parent = tree_parent(root, item.id);
+    return parent && !(inside && tree_is_branch(item)) ? parent.id : item.id;
+  }
+  function landing(id: string, x: number, y: number) {
+    const target = aimed_at(x, y);
+    return target !== undefined && target !== tree_parent(root, id)?.id && can_enter(id, target) ? target : undefined;
+  }
+  /** A mouse press on a row's button may become a drag. Touch keeps scrolling the page. */
+  function press(event: PointerEvent) {
+    if (event.pointerType !== 'mouse' || event.button !== 0 || disabled || relocating || release || !(event.target instanceof Element)) return;
+    const id = event.target.closest('button')?.closest<HTMLElement>('[data-tree-node]')?.dataset.treeNode;
+    if (id === undefined || id === top.id || !tree_parent(root, id) || !can_drag(id)) return;
+    const { pointerId, clientX, clientY } = event;
+    const listeners = new AbortController(), { signal } = listeners;
+    let dragged = false, cancelled = false;
+    release = () => { listeners.abort(); release = undefined; drag = undefined; };
+    window.addEventListener('pointermove', (next) => {
+      if (next.pointerId !== pointerId) return;
+      // The button was let go where this page could not see it.
+      if (!(next.buttons & 1)) { release?.(); return; }
+      if (cancelled || (!dragged && Math.hypot(next.clientX - clientX, next.clientY - clientY) < DRAG_START)) return;
+      dragged = true;
+      drag = { id, x: next.clientX, y: next.clientY, into: landing(id, next.clientX, next.clientY) };
+    }, { signal });
+    window.addEventListener('pointerup', (up) => {
+      if (up.pointerId !== pointerId) return;
+      const into = dragged && !cancelled && !disabled ? landing(id, up.clientX, up.clientY) : undefined;
+      release?.();
+      if (!dragged) return;
+      // The click that ends a drag chooses nothing. None comes when the move redraws the row, so the next press ends the wait.
+      const ending = new AbortController(), once = { capture: true, signal: ending.signal };
+      window.addEventListener('click', (end) => { end.preventDefault(); end.stopImmediatePropagation(); ending.abort(); }, once);
+      window.addEventListener('pointerdown', () => ending.abort(), once);
+      setTimeout(() => ending.abort(), 50);
+      if (into !== undefined) void move({ into }, id);
+    }, { signal });
+    window.addEventListener('pointercancel', (end) => { if (end.pointerId === pointerId) release?.(); }, { signal });
+    window.addEventListener('blur', () => release?.(), { signal });
+    window.addEventListener('keydown', (key) => {
+      if (key.key !== 'Escape' || !drag) return;
+      key.preventDefault(); key.stopImmediatePropagation();
+      cancelled = true; drag = undefined;
+    }, { capture: true, signal });
+    // Dragging a row neither selects text nor starts the browser's own drag.
+    for (const name of ['selectstart', 'dragstart']) window.addEventListener(name, (start) => start.preventDefault(), { capture: true, signal });
+  }
+  $effect(() => {
+    const list = outline;
+    list?.addEventListener('pointerdown', press);
+    return () => list?.removeEventListener('pointerdown', press);
+  });
+  /** The dragged node's name follows the mouse above everything, menus included. */
+  const float = (element: HTMLElement) => { element.showPopover?.(); };
+  const node_name = (id: string) => { const node = tree_find(root, id); return node ? name(node) : id; };
+
   /**
    * The branches holding the chosen node always open, and so does the chosen branch unless it is folded, so any node
    * can be reached by choosing its way down. A folded branch otherwise stays closed at any depth.
@@ -110,7 +203,7 @@
     (!!item.folded || (item.id !== selected && !!item.children.length && at >= levels)));
 </script>
 
-<div class="keyflow-tree-editor">
+<div class="keyflow-tree-editor" class:dragging={!!drag} bind:this={editor}>
   <div class="keyflow-tree-toolbar" role="toolbar" aria-label={`${label} tools`}>
     {#if relocating}
       <ExitButton label="cancel relocate" on_close={() => { relocating = undefined; }} {disabled} />
@@ -137,10 +230,17 @@
     <p class="keyflow-tree-hint" role="status">moving {name(chosen)}</p>
   {/if}
   {#if above}
-    {#if upSnippet}{@render upSnippet(above, () => onselect(above.id))}
-    {:else}<Button {disabled} on_close={() => onselect(above.id)}><Icon name="arrow-up" /> {name(above)}</Button>{/if}
+    <div class="keyflow-tree-up" class:drop-target={drag?.into === above.id} data-tree-target={above.id}>
+      {#if upSnippet}{@render upSnippet(above, () => onselect(above.id))}
+      {:else}<Button {disabled} on_close={() => onselect(above.id)}><Icon name="arrow-up" /> {name(above)}</Button>{/if}
+    </div>
   {/if}
-  <ul class="keyflow-tree" aria-label={label}>{@render level(top, 0)}</ul>
+  <ul class="keyflow-tree" class:drop-target={reroot && drag?.into === top.id} aria-label={label} bind:this={outline}>{@render level(top, 0)}</ul>
+  {#if drag}
+    <div class="keyflow-tree-drag" popover="manual" use:float style:left={`${drag.x + 12}px`} style:top={`${drag.y + 12}px`}>
+      {drag.into === undefined ? node_name(drag.id) : `move ${node_name(drag.id)} into ${node_name(drag.into)}`}
+    </div>
+  {/if}
 </div>
 
 {#snippet level(item: N, at: number)}
@@ -148,7 +248,7 @@
   {@const target = placing && can_enter(relocating!, item.id)}
   {@const info = { depth: at, selected: item.id === selected, collapsed: collapsed(item, at), target, disabled: disabled || (placing && !target),
     choose: () => { if (placing) void place(item.id); else onselect(item.id); } }}
-  <li class="keyflow-tree-node" class:selected={info.selected} class:branch={tree_is_branch(item)} data-tree-node={item.id} data-depth={at} aria-current={info.selected ? 'true' : undefined}>
+  <li class="keyflow-tree-node" class:selected={info.selected} class:branch={tree_is_branch(item)} class:dragged={drag?.id === item.id} class:drop-target={drag?.into === item.id} data-tree-node={item.id} data-depth={at} aria-current={info.selected ? 'true' : undefined}>
     {#if rowSnippet}{@render rowSnippet(item, info)}
     {:else}
       <Button disabled={info.disabled} on_close={info.choose}>
@@ -170,5 +270,9 @@
   .keyflow-tree-node { min-width: 0; }
   /* A row can be empty (a file browser's own folder); its children are not the chosen row. */
   .keyflow-tree-node.selected > :global(*:first-child:not(ul)) { font-weight: bold; }
+  .keyflow-tree-editor.dragging, .keyflow-tree-editor.dragging :global(*) { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+  .keyflow-tree-node.dragged { opacity: .5; }
+  .keyflow-tree-node.drop-target > :global(*:first-child:not(ul)), .keyflow-tree-up.drop-target, .keyflow-tree.drop-target { outline: 2px solid currentColor; outline-offset: -2px; }
+  .keyflow-tree-drag { position: fixed; inset: auto; margin: 0; padding: 0 .5ch; border: 1px solid currentColor; background: var(--background, Canvas); color: inherit; font: inherit; white-space: nowrap; pointer-events: none; }
   .keyflow-tree-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>

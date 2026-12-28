@@ -2,6 +2,7 @@
 
 ## Changes
 
+- `TreeEditor`: a mouse can drag a node's button to move it. Inside a branch's button it goes into that branch; on a button's border, or anywhere on a leaf, into that button's parent. Escape cancels, and touch still scrolls. The move arrives through `onmove` as `{ into }`. New `can_drag(id)` prop, on by default wherever `move_tool` is, and `data-tree-target` for app-drawn ways up.
 - **Changed:** `TreeEditor` rows are plain lines of text: no box around the chosen row, which is bold instead, and no lines beside the levels, which are only indented.
 - **Changed:** Escape is drawn as an icon, an arrow leaving an open circle, instead of the font's ⎋: in keypaths, exits, text field hints and on-screen keyboards. `format_shortcut`, `key_symbols` and `exit_symbol` still return ⎋, and it is still the text of the label. New export `KeyText` draws a label from them the same way.
 - `Icon` gains `escape`, and the stylesheet gains `--keyflow-escape-icon`, the same shape as a CSS mask image.

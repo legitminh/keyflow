@@ -72,3 +72,66 @@ test('inside a pane that binds Escape, the move tool takes Escape while in hand 
   await expect(outline(page)).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+/** Drag a row by its button to a point in another row, given as fractions of that row's button. */
+async function drag(page: Page, from: string, to: string, at: { x: number; y: number }, drop = true) {
+  const start = (await outline(page).getByRole('button', { name: named(from) }).boundingBox())!;
+  const end = (await outline(page).getByRole('button', { name: named(to) }).boundingBox())!;
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(end.x + end.width * at.x, end.y + end.height * at.y, { steps: 5 });
+  if (drop) await page.mouse.up();
+}
+const inside = { x: .5, y: .5 }, border = { x: .5, y: .05 };
+
+test('the mouse drags a node into a branch, or beside a button through its border', async ({ page }) => {
+  await page.goto('/tree');
+  await drag(page, 'tab 1', 'layout 1', inside, false);
+  await expect(page.getByText('move tab 1 into layout 1', { exact: true })).toBeVisible();
+  await page.mouse.up();
+  expect(ids(await shape(page))).toEqual(['root', [['l1', ['t2', 't3', 't1']]]]);
+  // The click ending a drag chooses nothing.
+  await expect(outline(page).getByRole('button', { name: named('root ✓') })).toBeVisible();
+  await expect(page.locator('.keyflow-tree-drag')).toHaveCount(0);
+  // The border of a branch's button is its parent, not the branch.
+  await drag(page, 'tab 2', 'layout 1', border);
+  expect(ids(await shape(page))).toEqual(['root', [['l1', ['t3', 't1']], 't2']]);
+  // A leaf holds nothing: anywhere on it is its parent.
+  await drag(page, 'tab 2', 'tab 3', inside);
+  expect(ids(await shape(page))).toEqual(['root', [['l1', ['t3', 't1', 't2']]]]);
+  // Clicks still choose.
+  await outline(page).getByRole('button', { name: named('tab 3') }).click();
+  await expect(outline(page).getByRole('button', { name: named('tab 3 ✓') })).toBeVisible();
+});
+
+test('a drag goes nowhere into the node itself, outside the outline, or after Escape', async ({ page }) => {
+  await page.goto('/tree?pane');
+  await page.getByRole('button', { name: named('tree pane') }).click();
+  const before = await shape(page);
+  await drag(page, 'layout 1', 'tab 2', inside);
+  expect(await shape(page)).toEqual(before);
+  await drag(page, 'tab 1', 'layout 1', inside, false);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.keyflow-tree-drag')).toHaveCount(0);
+  await page.mouse.up();
+  expect(await shape(page)).toEqual(before);
+  // Escape belonged to the drag: the pane is still open.
+  await expect(outline(page)).toBeVisible();
+  await drag(page, 'tab 1', 'layout 1', inside, false);
+  await page.mouse.move(5, 5);
+  await page.mouse.up();
+  expect(await shape(page)).toEqual(before);
+});
+
+test('a re-rooting tree takes nodes dropped on its way up', async ({ page }) => {
+  await page.goto('/tree?reroot');
+  await outline(page).getByRole('button', { name: named('layout 1') }).click();
+  const start = (await outline(page).getByRole('button', { name: named('tab 2') }).boundingBox())!;
+  const up = (await page.getByRole('button', { name: named('root') }).boundingBox())!;
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(up.x + up.width / 2, up.y + up.height / 2, { steps: 5 });
+  await page.mouse.up();
+  expect(ids(await shape(page))).toEqual(['root', ['t1', ['l1', ['t3']], 't2']]);
+  await expect(outline(page).getByRole('button', { name: named('tab 3') })).toBeVisible();
+});
