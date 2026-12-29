@@ -2,6 +2,7 @@
 
 ## Changes
 
+- **Changed:** `TreeEditor` levels indent by one box (`--min-box`) instead of two character widths, and the `indent` prop is gone.
 - **Changed:** `TreeEditor` levels indent by two spaces (character widths) instead of half a box, with a faint guide line down the side of each open branch's children, as in a code editor. New `indent` prop sets the spaces; `--keyflow-tree-guide` sets the line's color.
 - `TreeEditor`: a mouse can drag a node's button to move it. Inside a branch's button it goes into that branch; on a button's border, or anywhere on a leaf, into that button's parent. Escape cancels, and touch still scrolls. The move arrives through `onmove` as `{ into }`. New `can_drag(id)` prop, on by default wherever `move_tool` is, and `data-tree-target` for app-drawn ways up.
 - **Changed:** `TreeEditor` rows are plain lines of text: no box around the chosen row, which is bold instead, and no lines beside the levels, which are only indented.
