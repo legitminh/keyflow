@@ -2,7 +2,8 @@
   Tree editor: one pattern for every hierarchy (files and folders, layers, window splits). A toolbar
   acts on the chosen node; below it an outline shows the tree from `view` down, `depth` levels deep
   (automatic by default: as many levels as fit 16 nodes, at least one). Every node is a button that
-  chooses it. The app's tools come first in the toolbar,
+  chooses it. Each level indents by `indent` spaces (2 by default), with a faint guide line down the
+  side of every open branch's children, as in a code editor. The app's tools come first in the toolbar,
   then what can be added (`+ layer`) and removed (`- layer`); the move tool replaces the toolbar while it
   is in hand: up and down among siblings, out to the parent's level, and relocate, which asks where
   the node goes. In a tree that re-roots (`reroot`), choosing a branch opens it, so relocating means
@@ -18,7 +19,7 @@
   import { TREE_BUDGET, tree_can_enter, tree_depth, tree_find, tree_is_branch, tree_moves, tree_parent, tree_path, type TreeMove, type TreeNode, type TreeRow, type TreeTool } from '../tree.js';
 
   let { root, selected, onselect, onmove, name = (node) => node.id, row: rowSnippet, up: upSnippet, tools, add = [], remove, find, move_tool = true, ordered = true,
-    view, reroot = false, depth = 'auto', budget = TREE_BUDGET, can_enter = (id, target) => tree_can_enter(root, id, target), can_drag = () => move_tool, moving = $bindable(false), relocating = $bindable(), relocating_name = $bindable(''), disabled = false, label = 'tree' }: {
+    indent = 2, view, reroot = false, depth = 'auto', budget = TREE_BUDGET, can_enter = (id, target) => tree_can_enter(root, id, target), can_drag = () => move_tool, moving = $bindable(false), relocating = $bindable(), relocating_name = $bindable(''), disabled = false, label = 'tree' }: {
     root: N;
     /** Id of the chosen node, which the tools act on. */
     selected: string;
@@ -42,6 +43,8 @@
     move_tool?: boolean;
     /** Siblings have an order people set (layers, splits), so move up and down are offered. */
     ordered?: boolean;
+    /** Spaces (character widths) each level indents by. */
+    indent?: number;
     /** Id of the node the outline starts from; the root by default. */
     view?: string;
     /** Choosing a branch opens it as the outline's top (the app moves `view`), as in a file browser. */
@@ -203,7 +206,7 @@
     (!!item.folded || (item.id !== selected && !!item.children.length && at >= levels)));
 </script>
 
-<div class="keyflow-tree-editor" class:dragging={!!drag} bind:this={editor}>
+<div class="keyflow-tree-editor" class:dragging={!!drag} style:--keyflow-tree-indent={`${indent}ch`} bind:this={editor}>
   <div class="keyflow-tree-toolbar" role="toolbar" aria-label={`${label} tools`}>
     {#if relocating}
       <ExitButton label="cancel relocate" on_close={() => { relocating = undefined; }} {disabled} />
@@ -265,8 +268,10 @@
   .keyflow-tree-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--min-box) / 8); }
   .keyflow-tree-hint { margin: 0; padding-block: calc(var(--min-box) / 8); }
   .keyflow-tree, .keyflow-tree ul { list-style: none; margin: 0; padding: 0; }
-  /* Rows are plain lines of text without borders: each level indents by half a box, and the chosen row is bold. */
-  .keyflow-tree ul { margin-inline-start: calc(var(--min-box) / 2); }
+  /* Rows are plain lines of text without borders, and the chosen row is bold. Each level indents by `indent` spaces,
+     with a guide line where its branch's row starts, as in a code editor (`--keyflow-tree-guide` sets its color). */
+  .keyflow-tree ul { padding-inline-start: calc(var(--keyflow-tree-indent, 2ch) - 1px);
+    border-inline-start: 1px solid var(--keyflow-tree-guide, color-mix(in srgb, var(--tertiary, gray) 40%, transparent)); }
   .keyflow-tree-node { min-width: 0; }
   /* A row can be empty (a file browser's own folder); its children are not the chosen row. */
   .keyflow-tree-node.selected > :global(*:first-child:not(ul)) { font-weight: bold; }

@@ -21,8 +21,17 @@ test('tree editor chooses nodes, moves them with the move tool, and relocates in
   // Rows are plain text lines: nothing in the outline is boxed, and only the chosen row is bold.
   expect(await outline(page).evaluate((list) => [...list.querySelectorAll('ul, li, li > :first-child')].filter((element) => {
     const { outlineStyle, borderInlineStartWidth } = getComputedStyle(element);
-    return outlineStyle !== 'none' && !element.matches(':focus-visible') || element.matches('ul, li') && borderInlineStartWidth !== '0px';
+    return outlineStyle !== 'none' && !element.matches(':focus-visible') || element.matches('li') && borderInlineStartWidth !== '0px';
   }).length)).toBe(0);
+  // Each level indents by two spaces, with a guide line down its side.
+  expect(await outline(page).evaluate((list) => {
+    const level = list.querySelector('ul')!, style = getComputedStyle(level), space = document.createElement('span');
+    space.style.cssText = 'position: absolute; width: 2ch';
+    level.append(space);
+    const width = space.getBoundingClientRect().width;
+    space.remove();
+    return { indent: Math.abs(parseFloat(style.paddingInlineStart) + parseFloat(style.borderInlineStartWidth) - width) < .5, guide: `${style.borderInlineStartWidth} ${style.borderInlineStartStyle}` };
+  })).toEqual({ indent: true, guide: '1px solid' });
   expect(await outline(page).evaluate((list) => [...list.querySelectorAll('button')].filter((button) => Number(getComputedStyle(button).fontWeight) >= 700).length)).toBe(1);
   await tools(page).getByRole('button', { name: named('move') }).click();
   await tools(page).getByRole('button', { name: named('move down') }).click();
