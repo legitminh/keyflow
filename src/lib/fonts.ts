@@ -1,11 +1,15 @@
 /** Font names and stacks, shared by the font store. See stores/font.svelte.ts. */
 
 /** Family name of the bundled default font. */
-export const default_font_family = 'Noto Sans Mono';
+export const default_font_family = 'Noto Sans';
 /** Generic fallbacks appended to every font stack Keyflow builds. */
-export const font_fallbacks = `'${default_font_family}', ui-monospace, monospace`;
+export const font_fallbacks = `'${default_font_family}', system-ui, sans-serif`;
 /** The CSS font-family list used when no font is chosen. */
 export const default_font_stack = font_fallbacks;
+/** Family name of the bundled monospaced font, for code and for apps that want fixed-width text. */
+export const mono_font_family = 'Noto Sans Mono';
+/** CSS font-family list for the monospaced font, the same as `--font-mono`. */
+export const mono_font_stack = `'${mono_font_family}', ui-monospace, monospace`;
 /** Family name of the bundled playful font, a handwriting face for Latin and Vietnamese text. */
 export const playful_font_family = 'Playpen Sans';
 /** CSS font-family list for the playful font. Scripts it lacks, such as Chinese, use the system's font. */
@@ -28,8 +32,8 @@ export interface FontFile {
 
 /**
  * A font choice:
- * - `null`/`undefined`: the bundled default (Noto Sans Mono).
- * - A family name such as `'Fira Code'`: used if available, with Noto Sans Mono as fallback.
+ * - `null`/`undefined`: the bundled default (Noto Sans).
+ * - A family name such as `'Fira Code'`: used if available, with Noto Sans as fallback.
  * - A full CSS font-family list (contains a comma or quote), used verbatim.
  * - A `FontFile` (or several faces of one family): registered first, then used.
  */
@@ -51,5 +55,6 @@ export function font_stack(family: string): string {
 export function resolve_font_stack(font: string | null | undefined): [string, string | null] {
   if (font == null || !font.trim()) return [default_font_stack, null];
   if (/[,'"]/.test(font)) return [font.trim(), null];
+  if (font.trim().toLowerCase() === mono_font_family.toLowerCase()) return [mono_font_stack, mono_font_family];
   return [font_stack(font), font.trim()];
 }

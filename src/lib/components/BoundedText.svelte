@@ -2,7 +2,7 @@
   Single-line text whose width is bounded. Longer content scrolls itself in an endless marquee loop:
   it rests at its start for `pause` milliseconds, glides left at `speed` pixels per second until the next
   copy of the start is back in place, then repeats. There is no scrollbar and nothing for the user to scroll.
-  `limit` is measured in `unit` (characters by default), so `limit={16}` fits 16 monospace characters.
+  `limit` is measured in `unit` (characters by default), so `limit={16}` fits 16 digits, and about 16 characters of text.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

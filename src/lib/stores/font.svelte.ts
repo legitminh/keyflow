@@ -1,7 +1,7 @@
 /**
  * Fonts for regular text and for keypaths (the shortcut labels in front of buttons).
  *
- * Keyflow ships Noto Sans Mono (SIL OFL 1.1) as the default for both. Any other font is brought
+ * Keyflow ships Noto Sans (SIL OFL 1.1) as the default for both, and Noto Sans Mono for code. Any other font is brought
  * by the client: name a family the page already has (an installed system font or one declared by
  * the client's own `@font-face`), or pass the font file and Keyflow registers it with the
  * browser's FontFace API. Choices are saved as preferences, like the theme. Changes apply immediately through the `--keyflow-text-font` and
@@ -9,7 +9,7 @@
  */
 
 import {
-  default_font_stack, font_stack, resolve_font_stack, type FontFile, type FontSource, type FontTarget, type KeyflowFont
+  default_font_stack, font_stack, mono_font_stack, resolve_font_stack, type FontFile, type FontSource, type FontTarget, type KeyflowFont
 } from '../fonts.js';
 import { writePreference } from '../storage.js';
 
@@ -17,8 +17,8 @@ const css_property: Record<FontTarget, string> = {
   text: '--keyflow-text-font',
   keypath: '--keyflow-keypath-font'
 };
-/** The default font shows a slashed zero (OpenType `zero`); other fonts keep their own glyphs. */
-const default_features = '"zero"';
+/** Noto Sans Mono shows a slashed zero (OpenType `zero`); other fonts keep their own glyphs. */
+const mono_features = '"zero"';
 
 /** Current fonts. Read `text`/`keypath` for the CSS font-family list in effect. */
 export const fonts = $state({
@@ -90,7 +90,7 @@ function apply(target: FontTarget, stack: string, family: string | null) {
   fonts[`${target}_family`] = family;
   if (typeof document === 'undefined') return;
   document.documentElement.style.setProperty(css_property[target], stack);
-  document.documentElement.style.setProperty(`--keyflow-${target}-features`, stack === default_font_stack ? default_features : 'normal');
+  document.documentElement.style.setProperty(`--keyflow-${target}-features`, stack === mono_font_stack ? mono_features : 'normal');
 }
 
 /**

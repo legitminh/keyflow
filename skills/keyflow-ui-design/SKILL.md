@@ -32,6 +32,8 @@ Mount one `Keyflow` root and one `Document` per page, and import the stylesheet 
 
 Options are read on mount. Saved user preferences always take precedence over them.
 
+**Font**: text and keypaths use Noto Sans, bundled with Keyflow (0.44.0 or later). Do not bundle it again, and do not set `fonts`, `--keyflow-text-font` or `--keyflow-keypath-font` unless the app wants another look on purpose, as chaos.gallery does with Playpen Sans; say so in a comment beside the option. Use `var(--font-mono)` (Noto Sans Mono) only for code and for text that must line up by character.
+
 ## 1. Keypaths: on for keyboards, off for touch
 
 Keypaths are the shortcut labels drawn in front of buttons. The default depends on the device:

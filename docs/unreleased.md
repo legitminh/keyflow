@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **Changed:** the default font for text and keypaths is Noto Sans instead of Noto Sans Mono, which stays bundled for code and as a choice. New exports `mono_font_family` and `mono_font_stack`; `default_font_family`, `default_font_stack` and `font_stack`'s fallbacks now name Noto Sans. To keep the old look, set `fonts: { text: mono_font_stack, keypath: mono_font_stack }`.
+- **Breaking:** `--font-mono` is always the monospaced font and no longer follows the text font. Use `--keyflow-text-font` (or `--font-sans`) for text.
 - **Changed:** `TreeEditor` levels indent by one box (`--min-box`) instead of two character widths, and the `indent` prop is gone.
 - **Changed:** `TreeEditor` levels indent by two spaces (character widths) instead of half a box, with a faint guide line down the side of each open branch's children, as in a code editor. New `indent` prop sets the spaces; `--keyflow-tree-guide` sets the line's color.
 - `TreeEditor`: a mouse can drag a node's button to move it. Inside a branch's button it goes into that branch; on a button's border, or anywhere on a leaf, into that button's parent. Escape cancels, and touch still scrolls. The move arrives through `onmove` as `{ into }`. New `can_drag(id)` prop, on by default wherever `move_tool` is, and `data-tree-target` for app-drawn ways up.

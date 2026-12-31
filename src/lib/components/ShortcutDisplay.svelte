@@ -97,8 +97,8 @@
 <style>
   .button { display: flex; flex-wrap: wrap; }
   .route { display: flex; flex: none; white-space: nowrap; color: var(--tertiary);
-    font-family: var(--keyflow-keypath-font, 'Noto Sans Mono', ui-monospace, monospace);
-    font-feature-settings: var(--keyflow-keypath-features, "zero"); }
+    font-family: var(--keyflow-keypath-font, 'Noto Sans', system-ui, sans-serif);
+    font-feature-settings: var(--keyflow-keypath-features, normal); }
   .content { flex: 1 1 0; }
   .reserved_route { visibility: hidden; }
   /* Visible keypaths hide only padding glyphs, letting their background fill the allotted width. */

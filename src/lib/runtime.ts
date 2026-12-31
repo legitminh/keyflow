@@ -34,7 +34,7 @@ export interface KeyflowOptions {
   keypathVisible?: boolean | 'auto';
   /**
    * Initial fonts for regular text and for keypaths, used until the user chooses one (choices made
-   * with `set_text_font` / `set_keypath_font` are saved). Each defaults to the bundled Noto Sans Mono.
+   * with `set_text_font` / `set_keypath_font` are saved). Each defaults to the bundled Noto Sans.
    */
   fonts?: { text?: KeyflowFont; keypath?: KeyflowFont };
   /**

@@ -54,7 +54,7 @@ export {
   list_system_font_families
 } from './stores/font.svelte.js';
 export {
-  font_stack, quote_font_family, default_font_family, default_font_stack, playful_font_family, playful_font_stack,
+  font_stack, quote_font_family, default_font_family, default_font_stack, mono_font_family, mono_font_stack, playful_font_family, playful_font_stack,
   type FontTarget, type FontSource, type FontFile, type KeyflowFont
 } from './fonts.js';
 export { lockstep_scrolling } from './stores/scroll.svelte.js';

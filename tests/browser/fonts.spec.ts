@@ -7,14 +7,14 @@ const button = (page: Page, name: string) => page.getByRole('button', { name: ne
 const text = '.keyflow p, .keyflow h1';
 const keypath = '.keyflow .route';
 
-test('bundled Noto Sans Mono is the default for text, buttons and keypaths', async ({ page }) => {
+test('bundled Noto Sans is the default for text, buttons and keypaths', async ({ page }) => {
   await page.goto('/fonts');
   await expect(page.locator(keypath).first()).toBeVisible();
-  for (const selector of [text, keypath, '.keyflow button']) expect(await family(page, selector)).toMatch(/^"?Noto Sans Mono"?,/);
+  for (const selector of [text, keypath, '.keyflow button']) expect(await family(page, selector)).toMatch(/^"?Noto Sans"?,/);
   // The packaged @font-face resolves: Latin and Vietnamese faces download and are used.
-  const loaded = await page.evaluate(async () => (await document.fonts.load('16px "Noto Sans Mono"', 'Ag ếă')).length);
+  const loaded = await page.evaluate(async () => (await document.fonts.load('16px "Noto Sans"', 'Ag ếă')).length);
   expect(loaded).toBeGreaterThanOrEqual(2);
-  expect(await page.evaluate(() => document.fonts.check('16px "Noto Sans Mono"', 'Ag'))).toBe(true);
+  expect(await page.evaluate(() => document.fonts.check('16px "Noto Sans"', 'Ag'))).toBe(true);
 });
 
 test('bundled Playpen Sans is declared for Latin and Vietnamese text', async ({ page }) => {
@@ -29,14 +29,14 @@ test('text and keypath fonts change independently and immediately', async ({ pag
   await page.goto('/fonts');
   await button(page, 'text: serif').click();
   await expect.poll(() => family(page, text)).toMatch(/^serif,/);
-  expect(await family(page, keypath)).toMatch(/^"?Noto Sans Mono"?,/);
+  expect(await family(page, keypath)).toMatch(/^"?Noto Sans"?,/);
   await button(page, 'keypath: sans-serif').click();
   await expect.poll(() => family(page, keypath)).toMatch(/^sans-serif,/);
   expect(await family(page, text)).toMatch(/^serif,/);
-  await expect(page.getByLabel('Keypath font')).toHaveText("sans-serif, 'Noto Sans Mono', ui-monospace, monospace");
+  await expect(page.getByLabel('Keypath font')).toHaveText("sans-serif, 'Noto Sans', system-ui, sans-serif");
   await button(page, 'default fonts').click();
-  await expect.poll(() => family(page, text)).toMatch(/^"?Noto Sans Mono"?,/);
-  await expect.poll(() => family(page, keypath)).toMatch(/^"?Noto Sans Mono"?,/);
+  await expect.poll(() => family(page, text)).toMatch(/^"?Noto Sans"?,/);
+  await expect.poll(() => family(page, keypath)).toMatch(/^"?Noto Sans"?,/);
 });
 
 test('uploaded fonts load from bytes, apply to either target and can be deleted', async ({ page }) => {
@@ -49,8 +49,8 @@ test('uploaded fonts load from bytes, apply to either target and can be deleted'
   await button(page, 'use My Upload for keypaths').click();
   await expect.poll(() => family(page, keypath)).toMatch(/^"My Upload",/);
   await button(page, 'delete My Upload').click();
-  await expect.poll(() => family(page, text)).toMatch(/^"?Noto Sans Mono"?,/);
-  await expect.poll(() => family(page, keypath)).toMatch(/^"?Noto Sans Mono"?,/);
+  await expect.poll(() => family(page, text)).toMatch(/^"?Noto Sans"?,/);
+  await expect.poll(() => family(page, keypath)).toMatch(/^"?Noto Sans"?,/);
   expect(await page.evaluate(() => [...document.fonts].some((face) => face.family.includes('My Upload')))).toBe(false);
   await page.getByLabel('Font file').setInputFiles({ name: 'broken.ttf', mimeType: 'font/ttf', buffer: Buffer.from('not a font') });
   await expect(page.getByLabel('Font error')).toHaveText('broken.ttf is not a font');
@@ -69,8 +69,8 @@ test('font choices are saved and restored over the options', async ({ page }) =>
   await expect.poll(() => family(page, keypath)).toMatch(/^sans-serif,/);
   await button(page, 'default fonts').click();
   await page.reload();
-  await expect.poll(() => family(page, text)).toMatch(/^"?Noto Sans Mono"?,/);
-  await expect.poll(() => family(page, keypath)).toMatch(/^"?Noto Sans Mono"?,/);
+  await expect.poll(() => family(page, text)).toMatch(/^"?Noto Sans"?,/);
+  await expect.poll(() => family(page, keypath)).toMatch(/^"?Noto Sans"?,/);
 });
 
 test('Keyflow options choose initial fonts', async ({ page }) => {
@@ -79,23 +79,27 @@ test('Keyflow options choose initial fonts', async ({ page }) => {
   await expect.poll(() => family(page, keypath)).toMatch(/^"Courier New", monospace$/);
 });
 
-test('the default font turns on OpenType zero; chosen fonts keep their own zero', async ({ page }) => {
+test('Noto Sans Mono turns on OpenType zero; other fonts, the default included, keep their own zero', async ({ page }) => {
   await page.goto('/fonts');
-  await page.evaluate(async () => {
-    const root = document.querySelector('.keyflow')!;
-    for (const [id, features] of [['zero-on', ''], ['zero-off', 'normal']]) {
-      const span = Object.assign(document.createElement('span'), { id, textContent: '0' });
-      if (features) span.style.fontFeatureSettings = features;
-      root.prepend(span);
-    }
-    await document.fonts.load('48px "Noto Sans Mono"', '0');
-  });
   const features = (selector: string) => page.evaluate((selector) => getComputedStyle(document.querySelector(selector)!).fontFeatureSettings, selector);
-  expect(await features('#zero-on')).toBe('"zero"');
+  await expect(page.locator(keypath).first()).toBeVisible();
+  expect(await features(text)).toBe('normal');
+  expect(await features(keypath)).toBe('normal');
+  await button(page, 'mono fonts').click();
+  await expect.poll(() => family(page, text)).toMatch(/^"?Noto Sans Mono"?, ui-monospace, monospace$/);
+  await expect.poll(() => features(text)).toBe('"zero"');
   expect(await features(keypath)).toBe('"zero"');
+  expect(await page.evaluate(async () => (await document.fonts.load('16px "Noto Sans Mono"', 'Ag ếă')).length)).toBeGreaterThanOrEqual(2);
   await button(page, 'text: serif').click();
-  await expect.poll(() => features('#zero-on')).toBe('normal');
+  await expect.poll(() => features(text)).toBe('normal');
   expect(await features(keypath)).toBe('"zero"');
   await button(page, 'default fonts').click();
-  await expect.poll(() => features('#zero-on')).toBe('"zero"');
+  await expect.poll(() => features(keypath)).toBe('normal');
+});
+
+test('--font-mono stays monospaced whatever the text font', async ({ page }) => {
+  await page.goto('/fonts');
+  await button(page, 'text: serif').click();
+  await expect.poll(() => family(page, text)).toMatch(/^serif,/);
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--font-mono'))).toMatch(/Noto Sans Mono/);
 });

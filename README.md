@@ -238,7 +238,7 @@ Keyflow apps write every piece of interface text in lowercase: labels, buttons, 
 
 ## Fonts
 
-Keyflow ships **Noto Sans Mono** (SIL Open Font License 1.1, included) as the default for both regular text and keypaths, and lets you choose each separately. It also ships **Playpen Sans** (OFL 1.1), a playful handwriting face for Latin and Vietnamese text, as `playful_font_stack`; nothing of it downloads unless a page uses it. Bring any other font by family name (installed or declared by your own `@font-face`) or as a file, including one a user uploads:
+Keyflow ships **Noto Sans** (SIL Open Font License 1.1, included) as the default for both regular text and keypaths, and lets you choose each separately. **Noto Sans Mono** is included too, for code (`--font-mono`) and for apps that want fixed-width text (`mono_font_stack`). It also ships **Playpen Sans** (OFL 1.1), a playful handwriting face for Latin and Vietnamese text, as `playful_font_stack`; nothing of it downloads unless a page uses it. Bring any other font by family name (installed or declared by your own `@font-face`) or as a file, including one a user uploads:
 
 ```svelte
 <Keyflow options={{ fonts: { text: 'Inter', keypath: { family: 'Iosevka', src: '/fonts/iosevka.woff2' } } }}>
@@ -247,7 +247,7 @@ Keyflow ships **Noto Sans Mono** (SIL Open Font License 1.1, included) as the de
 ```ts
 import { set_text_font, set_keypath_font, load_font, unload_font } from '@legitminh/keyflow';
 await set_text_font(await load_font({ family: 'My Font', src: uploadedFile }));  // applies immediately
-await set_keypath_font(null);                                                     // back to Noto Sans Mono
+await set_keypath_font(null);                                                     // back to Noto Sans
 unload_font('My Font');                                                           // targets using it fall back
 ```
 
@@ -558,7 +558,7 @@ set_theme_id(0);
 set_theme_id('system');
 ```
 
-Import the stylesheet once at the root. Override `--font-mono` and `--font-geist-mono` in your own stylesheet. Set theme colors through `themes` so switching themes retains your palette. `LineText` and `Indent` follow `--min-box`. Attach `use:must_view` to blocks paging should avoid splitting; blocks taller than a page can still be paged through.
+Import the stylesheet once at the root. Choose fonts with the `fonts` option; `--font-mono` is the font for code. Set theme colors through `themes` so switching themes retains your palette. `LineText` and `Indent` follow `--min-box`. Attach `use:must_view` to blocks paging should avoid splitting; blocks taller than a page can still be paged through.
 
 Switching pointer modes preserves the visible native scroll position, including during an animation. `Camera` observes viewport and content size changes and handles initial hashes and `hashchange`. Host routers should call `scroll_to_hash()` after their DOM update. For SvelteKit, put this in the root layout:
 

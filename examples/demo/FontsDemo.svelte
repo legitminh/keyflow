@@ -1,7 +1,7 @@
 <script lang="ts">
   import {
     Keyflow, Document, LineText, Button, fonts, set_text_font, set_keypath_font, load_font, unload_font,
-    loaded_font_families
+    loaded_font_families, mono_font_family
   } from '../../src/lib/index.js';
   import '../../src/lib/styles.css';
 
@@ -27,6 +27,7 @@
     <LineText><h1>fonts</h1></LineText>
     <LineText><Button on_close={() => set_text_font('serif')}>text: serif</Button></LineText>
     <LineText><Button on_close={() => set_keypath_font('sans-serif')}>keypath: sans-serif</Button></LineText>
+    <LineText><Button on_close={() => { set_text_font(mono_font_family); set_keypath_font(mono_font_family); }}>mono fonts</Button></LineText>
     <LineText><Button on_close={() => { set_text_font(null); set_keypath_font(null); }}>default fonts</Button></LineText>
     <LineText><label>upload font <input type="file" aria-label="Font file" accept=".woff2,.woff,.ttf,.otf" onchange={upload} /></label></LineText>
     {#each families as family (family)}

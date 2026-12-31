@@ -34,6 +34,7 @@ Note how the app runs (`package.json` scripts, e.g. `pnpm dev`) so you can do th
 | A7 | Every `Document` (and standalone `ScrollIndicator`) passes fixed `scrollKeys` (`j`/`k`, else `1`/`2`, else the pool's first two) | `grep -rn "<Document\|<ScrollIndicator" src` |
 | A8 | A settings screen offers theme (with `system`), keypath display, box size and language (`LanguageMenu`), without persisting them itself or overriding them after mount | find `set_theme_id`, `keypath_visibility`, `min_box`, `LanguageMenu`; grep `localStorage` for duplicates of Keyflow's keys |
 | A9 | Interface text goes through `say` / `localized` with at least `en`, `zh` and `vi`; no siêw việt is written by hand | grep components for bare English text nodes; grep for `vi-sieuviet` strings |
+| A10 | Text and keypaths use Keyflow's Noto Sans; another font is a commented, deliberate choice, and `--font-mono` is only for code or aligned text | `grep -rnE "fonts:\|font-family\|--keyflow-(text\|keypath)-font\|--font-mono\|fontsource" src package.json` |
 
 ## B. Keyboard navigability
 
