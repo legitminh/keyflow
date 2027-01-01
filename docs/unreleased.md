@@ -2,6 +2,7 @@
 
 ## Changes
 
+- **Changed:** the default box size is three times the reader's root font size (`3rem`) instead of 48px, so it follows the browser's font size setting. It is still 48px at the usual 16px. `minBox` and saved sizes are unchanged.
 - **Changed:** the default font for text and keypaths is Noto Sans instead of Noto Sans Mono, which stays bundled for code and as a choice. New exports `mono_font_family` and `mono_font_stack`; `default_font_family`, `default_font_stack` and `font_stack`'s fallbacks now name Noto Sans. To keep the old look, set `fonts: { text: mono_font_stack, keypath: mono_font_stack }`.
 - **Breaking:** `--font-mono` is always the monospaced font and no longer follows the text font. Use `--keyflow-text-font` (or `--font-sans`) for text.
 - **Changed:** `TreeEditor` levels indent by one box (`--min-box`) instead of two character widths, and the `indent` prop is gone.

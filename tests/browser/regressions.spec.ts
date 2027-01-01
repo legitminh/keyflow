@@ -71,6 +71,18 @@ test('initial options are not saved as if the user had chosen them', async ({ pa
   await expect.poll(() => page.evaluate(() => document.documentElement.style.colorScheme)).toBe('dark');
 });
 
+test('the default box size follows the root font size of the user', async ({ page }) => {
+  const size = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--min-box'));
+  await page.goto('/flow');
+  await expect.poll(size).toBe('48px');
+  // The browser's own font size setting.
+  const session = await page.context().newCDPSession(page);
+  await session.send('Page.setFontSizes', { fontSizes: { standard: 20 } });
+  await page.reload();
+  await expect.poll(size).toBe('60px');
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+});
+
 test('ArrowUp from the menu panel itself focuses the last control', async ({ page }) => {
   await page.goto('/regressions?menu');
   await page.getByRole('button', { name: 'menu', exact: true }).click();

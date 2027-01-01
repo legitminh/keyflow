@@ -1,4 +1,4 @@
-import { min_box } from './stores/layout.svelte.js';
+import { default_min_box, min_box } from './stores/layout.svelte.js';
 import { lockstep_scrolling } from './stores/scroll.svelte.js';
 import { keypath_visibility, detect_keypath_visible } from './stores/keypath.svelte.js';
 import { themes, set_theme_id, initialize_theme, type Theme, type ThemeId } from './stores/theme.svelte.js';
@@ -19,6 +19,7 @@ const font_family = (font: FontFile | readonly FontFile[]) => ((Array.isArray(fo
 export interface KeyflowOptions {
   /** Namespace for session preferences. Use an empty string for legacy site keys. */
   storagePrefix?: string;
+  /** Box size in px until the user chooses one. Defaults to three times the root font size (48 at the usual 16px). */
   minBox?: number;
   themeId?: ThemeId;
   themes?: Theme[];
@@ -67,7 +68,7 @@ export function initializeKeyflow(options: KeyflowOptions = {}) {
   const savedScroll = readPreference('lockstep_scrolling');
   // Saved values are already stored, and defaults must stay unsaved so the app can change them later.
   withoutSaving(() => {
-    min_box.set(Number.isFinite(savedSize) && savedSize > 0 ? savedSize : (options.minBox ?? 48));
+    min_box.set(Number.isFinite(savedSize) && savedSize > 0 ? savedSize : (options.minBox ?? default_min_box()));
     set_theme_id(themeId === 'system' || (Number.isInteger(themeId) && themes[themeId]) ? themeId : 0);
     lockstep_scrolling.set(savedScroll === null ? (options.lockstep ?? true) : savedScroll !== 'false');
   });

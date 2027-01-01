@@ -1,5 +1,6 @@
 :root {
-  --min-box: 48px;
+  /* Three times the reader's root font size: 48px at the usual 16px. */
+  --min-box: 3rem;
   /* The `escape` icon as a mask image, for an exit drawn in CSS. */
   --keyflow-escape-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13 2.05A10 10 0 1 1 2.05 13M12 12 2 2M2 8V2h6'/%3E%3C/svg%3E");
   /* Text pages and menus fill the viewport up to this width, then center. Canvases and other non-text screens use the full viewport. */

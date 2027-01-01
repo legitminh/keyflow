@@ -23,7 +23,7 @@ Mount one `Keyflow` root and one `Document` per page, and import the stylesheet 
   storagePrefix: 'my-app:',   // namespace for saved preferences
   keypathVisible: 'auto',     // shown on computers, hidden on touch devices
   themeId: 'system',          // first-run theme; user choice overrides it
-  minBox: 40,                 // first-run box size in px; user choice overrides it
+  minBox: 40,                 // first-run box size in px (omit it for 3 × the reader's root font size); user choice overrides it
   lockstep: true              // wheel/touch scroll pages; false keeps native scrolling
 }}>
   <Document><!-- page content --></Document>
