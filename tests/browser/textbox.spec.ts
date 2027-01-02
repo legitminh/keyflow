@@ -338,11 +338,14 @@ for (const path of ['/', '/controls', '/menus']) {
     await expect(page.getByRole('textbox', { name, exact: true })).toBeFocused();
     await expect.poll(() => looks(page)).toEqual(before);
     // The kept space belongs to its button: hidden with it, never showing through.
-    await expect(page.locator('.masked .reserved_route').first()).toHaveCSS('visibility', 'visible');
-    await page.evaluate(() => { document.body.style.visibility = 'hidden'; });
-    await expect(page.locator('.masked .reserved_route').first()).toHaveCSS('visibility', 'hidden');
-    await page.evaluate(() => { document.body.style.visibility = ''; });
-    await page.getByRole('textbox', { name, exact: true }).focus();
+    const kept = page.locator('.masked .reserved_route').first(), owner = page.locator('button', { has: page.locator('.masked .reserved_route') }).first();
+    await expect(kept).toHaveCSS('visibility', 'visible');
+    await owner.evaluate((element: HTMLElement) => { element.style.visibility = 'hidden'; });
+    await expect(kept).toHaveCSS('visibility', 'hidden');
+    // Longer than the window that ties a blur to a tap: editing goes on.
+    await page.waitForTimeout(700);
+    await owner.evaluate((element: HTMLElement) => { element.style.visibility = ''; });
+    await expect(page.getByRole('textbox', { name, exact: true })).toBeFocused();
     await page.keyboard.press('Escape');
     await expect.poll(() => looks(page)).toEqual(before);
   });
