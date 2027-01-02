@@ -15,8 +15,8 @@ export function glide(element: HTMLElement, initial: GlideOptions = {}) {
     if (!active && unregister) { unregister(); unregister = undefined; }
     // A touch glide must not pan the page. Only glide controls start a glide, so only they opt out.
     const starts = !!options.glide && !options.bind;
-    if (starts && touchAction === undefined) { touchAction = element.style.touchAction; element.style.touchAction = 'none'; }
-    if (!starts && touchAction !== undefined) { element.style.touchAction = touchAction; touchAction = undefined; }
+    if (starts && touchAction === undefined) { touchAction = element.style.touchAction; element.style.touchAction = 'none'; element.toggleAttribute('data-keyflow-glide', true); }
+    if (!starts && touchAction !== undefined) { element.style.touchAction = touchAction; touchAction = undefined; element.removeAttribute('data-keyflow-glide'); }
   };
   const down = (event: PointerEvent) => { if (unregister) start_glide(element, event); };
   element.addEventListener('pointerdown', down);

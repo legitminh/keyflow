@@ -1,3 +1,4 @@
+import { guard_control_selection, pinch_to_resize, type PinchRange } from './gestures.js';
 import { default_min_box, min_box } from './stores/layout.svelte.js';
 import { lockstep_scrolling } from './stores/scroll.svelte.js';
 import { keypath_visibility, detect_keypath_visible } from './stores/keypath.svelte.js';
@@ -21,6 +22,12 @@ export interface KeyflowOptions {
   storagePrefix?: string;
   /** Box size in px until the user chooses one. Defaults to three times the root font size (48 at the usual 16px). */
   minBox?: number;
+  /**
+   * Pinching, on a touch screen or trackpad, changes the box size instead of magnifying part of the page.
+   * On by default, from 12 to 192 px. Pass `{ min, max }` for the range your layout supports, or false to
+   * leave zooming to the browser.
+   */
+  pinch?: boolean | PinchRange;
   themeId?: ThemeId;
   themes?: Theme[];
   /** Ordered shortcut alphabet. Accepts key_presets or a custom array. */
@@ -76,6 +83,8 @@ export function initializeKeyflow(options: KeyflowOptions = {}) {
   language.current = is_language(savedLanguage) ? savedLanguage
     : options.language && options.language !== 'auto' ? options.language : detect_language();
   apply_language();
+  const cleanup_selection = guard_control_selection();
+  const cleanup_pinch = options.pinch === false ? undefined : pinch_to_resize(typeof options.pinch === 'object' ? options.pinch : {});
   const cleanup_theme = initialize_theme();
   const savedKeypath = readPreference('keypath_visible');
   const initialKeypath = options.keypathVisible ?? true;
@@ -120,6 +129,8 @@ export function initializeKeyflow(options: KeyflowOptions = {}) {
   document.addEventListener('visibilitychange', onVisibilityChange);
   return () => {
     cleanup_theme();
+    cleanup_selection();
+    cleanup_pinch?.();
     window.removeEventListener('compositionstart', onReset);
     window.removeEventListener('keydown', onKeyDown);
     window.removeEventListener('keyup', onKeyUp);

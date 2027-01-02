@@ -182,6 +182,8 @@ function cancel(event?: PointerEvent) {
 export function glide_click_suppressed(event: MouseEvent) {
   return !!suppress && event.isTrusted && event.detail > 0 && performance.now() < suppress.until;
 }
+/** End a glide without triggering anything, as when its finger becomes part of a pinch. */
+export function cancel_glide() { cancel(); }
 /** True while a held cursor is gliding. */
 export function glide_active() { return !!session; }
 

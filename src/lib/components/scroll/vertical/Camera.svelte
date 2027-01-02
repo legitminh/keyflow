@@ -89,6 +89,8 @@ nothing to scroll vertically.
 
     function touchStart(e: TouchEvent) {
       if (!camera_live(camera) || (e.target instanceof Element && e.target.closest('[data-keyflow-scroll-viewport]') !== viewport) || !e.touches?.length) return;
+      // A second finger makes it a pinch, which changes the box size instead of turning the page.
+      if (e.touches.length > 1) return touchCancel();
       touchStartY = along(e.touches[0]);
       lastTouchY = touchStartY;
     }

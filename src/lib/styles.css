@@ -55,3 +55,15 @@ button {
   text-align: left;
   cursor: pointer;
 }
+
+/* Text people read can be selected; the text of controls cannot, so holding one never highlights it. */
+button, summary, select, [role="button"], [role="slider"], [role="tab"], [role="switch"], [role="checkbox"],
+[role="radio"], [role="option"], [role^="menuitem"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input, textarea, [contenteditable]:not([contenteditable="false"]) {
+  -webkit-user-select: text;
+  user-select: text;
+}

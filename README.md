@@ -287,6 +287,13 @@ Practices:
 <Button on_close={() => scale(0.75)}>× 0.75</Button> {min_box.value} px <Button on_close={() => scale(1.25)}>× 1.25</Button>
 ```
 
+### Pinching and text selection
+
+These are defaults in every Keyflow app; you do not need to add anything.
+
+- Pinching on a touch screen or trackpad (and Ctrl+wheel) changes the box size, as the setting above does, instead of magnifying part of the page. The result is saved when the fingers lift. The range is 12 to 192 px; set yours with `options.pinch: { min, max }`, and use the same range in your settings. `pinch: false` leaves zooming to the browser. An area that handles several fingers itself, such as an image editor, keeps its gesture with `touch-action: none` or by calling `preventDefault` first.
+- Plain text, such as articles and instructions, and text fields can be selected. The text of buttons and other controls cannot, so holding a control never highlights it. A custom control gets this from its element or ARIA role (`button`, `role="button"`, `role="slider"`…).
+
 ## Interface language
 
 Every Keyflow app is multilingual. The interface language is a saved preference like the theme: until the reader chooses one, it follows the browser (`language: 'auto'`, the default option), and `language.set(id)` saves a choice and sets the document's `lang`. The languages are `en`, `zh` (Simplified), `zh-Hant` (Traditional), `vi` (Vietnamese in quốc ngữ) and `vi-sieuviet` (the same Vietnamese in siêw việt). `LanguageMenu` offers them on the settings screen, each named in itself; pass `languages` to offer fewer.
@@ -474,6 +481,7 @@ Pass initial options to `Keyflow`. They are read on mount; preferences the user 
   options={{
     storagePrefix: 'my-project:',
     minBox: 40,
+    pinch: { min: 24, max: 96 },
     themeId: 0,
     lockstep: true,
     keypathVisible: 'auto',

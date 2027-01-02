@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **Changed:** pinching (touch, trackpad, Ctrl+wheel) changes the box size instead of magnifying part of the page, and the result is saved. New option `pinch`: a `{ min, max }` range, or false for the browser's zoom. See [pinching and text selection](../README.md#pinching-and-text-selection).
+- **Changed:** the text of buttons and other controls cannot be selected, and a press that begins on one never starts a selection. Plain text and text fields still can.
 - **Changed:** controls in a frame that does not take the keys keep their size, tint and color. Only the keypath's text is hidden, for automatic and fixed shortcuts alike; exits keep their ⎋. New `keep_keypath` prop on `StaticButton`. See [masked controls](input-frames-and-keyboards.md#masked-controls).
 - **Changed:** editing a `TextBox`, `LineTextBox` or `NumberBox` locks only the keypaths of the frame below, which are hidden. Its buttons, sliders, menus and other text boxes still work by mouse and touch, in one press: editing finishes first, with `onexit`, and then the control acts. New: `create_input_frame({ keyboard_only })`, `pointer_input_frame`, `get_pointer_input_frame`, `claim_pointer` and `set_pointer_yield`. See [input frames](input-frames-and-keyboards.md#routing-and-interactivity-guarantees).
 - `Icon` gains `refresh` (an arrow around a circle) and `clock`.
