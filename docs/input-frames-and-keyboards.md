@@ -17,7 +17,7 @@ Physical keys / virtual key taps / custom input adapters
 
 Direct mouse/touch activation of an Interactable goes through its token and the same active-frame gate. The virtual keyboard knows only the key input space; it has no references to Interactables, tokens, frames, or effects. Switching frames changes what a key means without changing the keyboard.
 
-`Keyflow` supplies the permanent root frame. Every `Button`, `Interactable`, `StaticButton`, and positional variant registers with its nearest InputFrame through Svelte context, or with the root when no enclosing frame exists. Masked controls remain registered and their direct-click buttons become disabled. Only the top frame can act.
+`Keyflow` supplies the permanent root frame. Every `Button`, `Interactable`, `StaticButton`, and positional variant registers with its nearest InputFrame through Svelte context, or with the root when no enclosing frame exists. Masked controls remain registered and their direct-click buttons become disabled. Only the top frame can act, except that a frame taking only the keyboard (a text box being edited) leaves the mouse and touch to the frame below.
 
 ### Example: page A–E → menu A–C → page A–E
 
@@ -96,13 +96,23 @@ An owned controller is disposed when its InputFrame component unmounts. Frame re
 
 The optional `active` prop supports declarative integrations: `active={true}` pushes the frame; `active={false}` removes it and all frames above it. It defaults to **undefined**, leaving transitions to the manager. Do not combine manager-controlled transitions with an `active` prop on the same component. For an immediately active conditional scope, write `{#if open}<InputFrame active>…</InputFrame>{/if}`. For nested states, the manager's explicit push order determines precedence; Svelte tree ancestry does not alter it.
 
+### Masked controls
+
+Every Keyflow control follows two rules by itself, in `ButtonDisplay` and `StaticButtonDisplay`, without anything from the app:
+
+1. **Its size never shrinks.** Whatever hides a keypath (another frame on top, the edge of the screen, a shorter keypath), its space stays.
+2. **It respects the frames.** While another frame takes the keys, such as a text box being edited, only the keypath's text is hidden. Its space, its tint and the button's color stay, also on buttons that appear or become available in the meantime.
+
+An exit keeps its ⎋, which is its own symbol and not only a keypath: pass `keep_keypath` to a `StaticButton` for another button like that. The person's own choice to hide keypaths (`keypath_visibility`) is different: it removes them with their space.
+
 ### Routing and interactivity guarantees
 
 - Only the top frame receives key input. Unmatched keys do **not** fall through to lower states; an empty top frame masks everything below it.
 - Keyflow Interactables/Buttons in lower frames are disabled for direct mouse, touch, and native keyboard activation. A synchronous callback guard also prevents stale/synthetic clicks from bypassing the current-frame check.
+- `create_input_frame({ keyboard_only: true })` masks only the keys, as TextBox does: keypaths below are hidden and off, and controls below leave the Tab order, but they keep working by mouse and touch. `pointer_input_frame` is the frame that takes the pointer. Pressing one of its controls first runs the handler given to `set_pointer_yield(frame, handler)` of each frame above, which may deactivate it. Custom controls that act through `frame.trigger` pass `{ source: 'pointer' }`, or `false` when they emit their own press; controls that act as a press begins call `claim_pointer(frame)`.
 - Every top-frame change cancels pending automatic/static sequences and tracked static key holds. A sequence cannot resume halfway through after a frame is restored.
 - Static duplicates and prefix conflicts are checked within one frame. Different states may reuse the same key or Escape. Static reservations affect only their frame's automatic alphabet.
-- `map_key_route`, `map_numeric_route`, and `list_input_token` describe the active frame. Masked shortcut labels disappear. Restoring a frame preserves its routes when its bindings/alphabet have not changed, including equal-priority ordering.
+- `map_key_route`, `map_numeric_route`, and `list_input_token` describe the active frame. Masked shortcut labels disappear, and nothing else about their buttons changes: see [masked controls](#masked-controls). Restoring a frame preserves its routes when its bindings/alphabet have not changed, including equal-priority ordering.
 - Frame transitions do not change the selected virtual keyboard. Configure its input keys to cover the states users can enter.
 - InputFrame does not automatically hide arbitrary DOM, trap focus, or supply dialog semantics. Plain HTML buttons outside Keyflow Interactables retain their own handlers; use Interactable or a frame-gated custom token handler for controls that must follow frame state. Virtual keyboard keys remain available independently of the current action frame.
 

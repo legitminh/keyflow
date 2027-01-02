@@ -21,11 +21,13 @@
   import { keypath_visibility, keypath_fit } from '../stores/keypath.svelte.js';
   import { observe_viewports, usable_viewport, type ViewportBounds } from '../viewport.js';
   import { hue_color } from '../stores/color-engine.svelte.js';
-  let { entered, pending, complete, hue, reserved = '', activated = false, floods = false, overlay = false, children }: {
+  let { entered, pending, complete, hue, reserved = '', masked = false, activated = false, floods = false, overlay = false, children }: {
     entered: string; pending: string; complete: boolean; hue?: number;
     /** Invisible space after the keypath: the whole keypath's space while the button has none (e.g. out of
      *  bounds), or padding that keeps a shorter keypath as wide as the widest one shown. */
     reserved?: string;
+    /** Another frame takes the keys: the reserved space keeps the keypath's tint, without its text. */
+    masked?: boolean;
     activated?: boolean; floods?: boolean; overlay?: boolean; children?: Snippet;
   } = $props();
   // Hidden keypaths remove only the labels; shortcut colors and highlights remain as indicators.
@@ -70,10 +72,10 @@
   });
 </script>
 
-<div class="button" bind:this={node} class:overlay class:colored={hue !== undefined} class:highlighted={complete || activated} style:--shortcut-hue={hue}
+<div class="button" bind:this={node} class:overlay class:colored={hue !== undefined} class:masked class:highlighted={complete || activated} style:--shortcut-hue={hue}
   style:--shortcut-color={shortcut_color} style:--shortcut-mix-color={mix_color}
   use:flood={{ enabled: (!visible || too_big) && floods && hue !== undefined, active: complete, color: flood_color }}>
-  {#if visible}
+  {#if visible && !(overlay && !entered && !pending)}
   <div class="route" class:too_big aria-hidden={overlay ? true : undefined}
     use:flood={{ enabled: !too_big && floods && hue !== undefined, active: complete, color: flood_color }}>
     {#if entered}
@@ -83,7 +85,7 @@
       <div class="pending_route"><KeyText text={pending} /></div>
     {/if}
     {#if reserved && !overlay}
-      <div class="reserved_route" class:padding={!!(entered || pending)} aria-hidden="true"><KeyText text={reserved} /></div>
+      <div class="reserved_route" class:padding={masked || !!(entered || pending)} aria-hidden="true"><KeyText text={reserved} /></div>
     {/if}
   </div>
   {/if}
@@ -102,7 +104,7 @@
   .content { flex: 1 1 0; }
   .reserved_route { visibility: hidden; }
   /* Visible keypaths hide only padding glyphs, letting their background fill the allotted width. */
-  .reserved_route.padding { visibility: visible; color: transparent; user-select: none; }
+  .reserved_route.padding { visibility: inherit; color: transparent; user-select: none; }
   /* The measure attribute is set from script, so these selectors are global to survive pruning.
      A keypath out of bounds keeps its space: hiding it never resizes the button. */
   .route.too_big { visibility: hidden; }

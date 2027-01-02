@@ -1,8 +1,8 @@
 <script lang="ts">
   import KeyText from './KeyText.svelte';
-  import { onDestroy, onMount, tick, untrack } from 'svelte';
+  import { flushSync, onDestroy, onMount, tick, untrack } from 'svelte';
   import type { HTMLTextareaAttributes } from 'svelte/elements';
-  import { create_input_frame, input_frame_manager, active_input_frame, type InputFrameController } from '../input-frames.js';
+  import { create_input_frame, input_frame_manager, active_input_frame, get_pointer_input_frame, pointer_input_frame, set_pointer_yield, type InputFrameController } from '../input-frames.js';
   import { get_input_frame } from '../input-frame-context.js';
   import { set_input_frame_handler } from '../input-events.js';
   import { create_static_token } from '../stores/static-input.js';
@@ -45,7 +45,7 @@
   const placeholder = $derived(placeholderText ?? say({ en: 'click to edit', vi: 'bấm để sửa', zh: '点击编辑', 'zh-Hant': '點擊編輯' }));
 
   const parent = get_input_frame();
-  const frame = create_input_frame({ name: 'textbox' });
+  const frame = create_input_frame({ name: 'textbox', keyboard_only: true });
   const stack = input_frame_manager.stack;
   const entry = create_static_token(enter);
   const automatic: InputToken = { priority: 0, on_close: enter };
@@ -70,7 +70,9 @@
 
   /** Enter from any client control in this textbox's parent InputFrame. */
   export async function enter() {
-    if (!mounted || disabled || $active_input_frame !== parent || editing) return;
+    if (!mounted || disabled || editing || get_pointer_input_frame() !== parent) return;
+    // One text box is edited at a time: another one in this frame finishes first.
+    if ($active_input_frame !== parent) input_frame_manager.go_to(parent);
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : undefined;
     editor?.resetModifiers();
     entryRevision++;
@@ -104,10 +106,28 @@
       else if (document.activeElement === textarea) textarea.blur();
     }
   }
+  const keepsOpen = (event: Event) => {
+    const path = event.composedPath();
+    return path.includes(container) || path.some((node) => node instanceof Element && node.hasAttribute('data-keyflow-textbox-keep-open'));
+  };
+  /** Whether the latest press or click belongs to this editing session. */
+  let pressKeepsOpen = false;
+  const notePress = (event: Event) => { pressKeepsOpen = keepsOpen(event); };
+  // A control of the frame below was pressed. Finish now, with onexit, so its action sees the committed text.
+  set_pointer_yield(frame, () => {
+    if (!exitOnClickOutside || pressKeepsOpen) {
+      void tick().then(() => { if (mounted && $active_input_frame === frame) focusEditor(); });
+      return;
+    }
+    exitReason = 'outside';
+    endComposition();
+    editor?.resetModifiers();
+    frame.deactivate();
+    flushSync();
+  });
   function outsideClick(event: MouseEvent, delay = 0) {
     if (!exitOnClickOutside || $active_input_frame !== frame) return;
-    const path = event.composedPath();
-    if (path.includes(container) || path.some((node) => node instanceof Element && node.hasAttribute('data-keyflow-textbox-keep-open'))) return;
+    if (keepsOpen(event)) return;
     // Capture the frame before the target runs, then let its action finish first. Opening a
     // child frame must suspend this editor; an entry click must not immediately close it.
     const revision = entryRevision;
@@ -216,6 +236,7 @@
     let lastPointerDown = -Infinity;
     const pointerDown = (event: PointerEvent) => {
       lastPointerDown = performance.now();
+      notePress(event);
       lastPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
     };
     const dismissed = (event: FocusEvent) => {
@@ -229,9 +250,10 @@
     document.addEventListener('pointerdown', pointerDown, true);
     textarea.addEventListener('scroll', syncBackdrop);
     window.addEventListener('blur', reset);
+    document.addEventListener('click', notePress, true);
     document.addEventListener('click', outsideClick, true);
     document.addEventListener('pointerup', outsidePointerUp, true);
-    return () => { mounted = false; unregister(); textarea.removeEventListener('pointerup', lose); textarea.removeEventListener('blur', dismissed); document.removeEventListener('pointerdown', pointerDown, true); textarea.removeEventListener('scroll', syncBackdrop); window.removeEventListener('blur', reset); document.removeEventListener('click', outsideClick, true); document.removeEventListener('pointerup', outsidePointerUp, true); editor?.destroy(); };
+    return () => { mounted = false; unregister(); textarea.removeEventListener('pointerup', lose); textarea.removeEventListener('blur', dismissed); document.removeEventListener('pointerdown', pointerDown, true); textarea.removeEventListener('scroll', syncBackdrop); window.removeEventListener('blur', reset); document.removeEventListener('click', notePress, true); document.removeEventListener('click', outsideClick, true); document.removeEventListener('pointerup', outsidePointerUp, true); editor?.destroy(); };
   });
   onDestroy(() => frame.dispose());
 </script>
@@ -239,8 +261,8 @@
 <div bind:this={container} class="keyflow-textbox {className}" class:single-line={singleLine}>
   {#if showEntry && !editing}
     <button type="button" bind:this={button} class="text-entry" aria-label={label} use:resize_pause={resizePause}
-      disabled={disabled || $active_input_frame !== parent}
-      onclick={() => parent.trigger(enterTrigger === undefined ? automatic : entry)}>
+      disabled={disabled || $pointer_input_frame !== parent} tabindex={$active_input_frame === parent ? undefined : -1}
+      onclick={() => parent.trigger(enterTrigger === undefined ? automatic : entry, { source: 'pointer' })}>
       {#snippet content()}<span class="preview">{value || placeholder}</span>{/snippet}
       {#if enterTrigger === undefined}<ButtonDisplay token={automatic} children={content} />
       {:else if enterTrigger !== null}<StaticButtonDisplay token={entry} children={content} />

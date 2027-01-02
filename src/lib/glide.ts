@@ -1,5 +1,5 @@
 import { get } from 'svelte/store';
-import { get_active_input_frame, input_frame_manager, root_input_frame, type InputFrameController } from './input-frames.js';
+import { get_pointer_input_frame, input_frame_manager, root_input_frame, type InputFrameController } from './input-frames.js';
 
 /**
  * Menu glide: press a glide control, keep the mouse button or finger down, and slide.
@@ -70,7 +70,7 @@ function enabled(target: Target) {
   const options = target.options();
   if (options.disabled || !target.element.isConnected) return false;
   if (target.element.matches(':disabled') || target.element.getAttribute('aria-disabled') === 'true') return false;
-  return !options.frame || get_active_input_frame() === options.frame;
+  return !options.frame || get_pointer_input_frame() === options.frame;
 }
 function target_at(point: GlidePoint): Target | undefined {
   for (let node = document.elementFromPoint(point.x, point.y); node; node = node.parentElement) {
@@ -165,7 +165,7 @@ function up(event: PointerEvent) {
   // Bindable controls are terminal only while bound; buttons need the cursor to have moved onto them.
   const reached = current.bound ? true : !!target && !options?.bind;
   if (target && options?.terminal && current.glided && reached && enabled(target)) {
-    const close = plan_close(options.frame ?? get_active_input_frame(), current.start_frame);
+    const close = plan_close(options.frame ?? get_pointer_input_frame(), current.start_frame);
     release_binding();
     if (!current.triggered) options.trigger?.(event_for('release', event));
     close();
@@ -222,7 +222,7 @@ export function start_glide(element: Element, event: PointerEvent) {
   const options = target.options();
   if (!options.glide || options.bind || !enabled(target)) return false;
   session = {
-    pointer: event.pointerId, pointer_type: event.pointerType, start: target, start_frame: get_active_input_frame(),
+    pointer: event.pointerId, pointer_type: event.pointerType, start: target, start_frame: get_pointer_input_frame(),
     current: target, triggered: true, glided: false, last: { x: event.clientX, y: event.clientY }, stale: false
   };
   fire(target, 'press', event);

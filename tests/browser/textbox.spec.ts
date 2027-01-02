@@ -16,6 +16,8 @@ async function enter(page: Page) {
   await expect(field(page)).toBeFocused();
 }
 
+const stack = (page: Page) => page.getByLabel('Frame stack');
+
 test('outside clicks keep the editing frame open by default; Shift+Enter exits without a newline', async ({ page }) => {
   await enter(page);
   await field(page).fill('kept');
@@ -25,8 +27,13 @@ test('outside clicks keep the editing frame open by default; Shift+Enter exits w
   const parent = page.getByRole('button', { name: /Page A/ });
   const box = (await parent.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(parent).toBeDisabled();
-  await field(page).focus();
+  // Only the keypaths are locked: the click acts, and the keys stay with the editor.
+  await expect(page.getByLabel('Page action count')).toHaveText('Page actions: 1');
+  await expect(parent.locator('.pending_route')).toHaveCount(0);
+  await expect(field(page)).toBeFocused();
+  await page.keyboard.type('a');
+  await expect(field(page)).toHaveValue('kepta');
+  await expect(page.getByLabel('Page action count')).toHaveText('Page actions: 1');
   await page.keyboard.press('Shift+Enter');
   await expect(field(page)).toBeHidden();
   await expect(page.getByRole('button', { name: 'Keyboard text editor', exact: true })).toHaveText(/kept/);
@@ -61,7 +68,7 @@ test('entry trigger/click pushes an editing frame; outside click exits and prese
   await page.keyboard.press('t');
   await expect(field(page)).toBeFocused();
   await expect(page.getByLabel('Frame stack')).toHaveText('root → textbox');
-  await expect(page.getByRole('button', { name: /Page A/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Page A/ }).locator('.pending_route')).toHaveCount(0);
   await page.keyboard.type('a\ne');
   await page.keyboard.insertText('日本語 👩‍💻');
   await expect(field(page)).toHaveValue('a\ne日本語 👩‍💻');
@@ -253,7 +260,7 @@ test('a touch keyboard Done button (blur without a page tap) finishes editing', 
   await expect(page.getByRole('button', { name: 'Keyboard text editor', exact: true })).toContainText('done text');
 });
 
-test('disabled parent controls dismiss without firing their action', async ({ page }) => {
+test('one click on a control below finishes editing and acts', async ({ page }) => {
   await enter(page);
   await page.getByLabel('Exit on outside click').check();
   await field(page).fill('retained');
@@ -261,7 +268,7 @@ test('disabled parent controls dismiss without firing their action', async ({ pa
   const box = (await parent.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByLabel('Frame stack')).toHaveText('root');
-  await expect(page.getByLabel('Page action count')).toHaveText('Page actions: 0');
+  await expect(page.getByLabel('Page action count')).toHaveText('Page actions: 1');
   await page.getByRole('button', { name: 'Keyboard text editor', exact: true }).click();
   await expect(field(page)).toHaveValue('retained');
 });
@@ -282,3 +289,61 @@ test('touch users can tap outside to exit without Escape', async ({ browser }) =
     await expect(page.getByRole('button', { name: 'Keyboard text editor', exact: true })).toContainText('touch textq');
   } finally { await page.close(); }
 });
+
+test('one click moves between text boxes, and the first one commits', async ({ page }) => {
+  await page.goto('/controls');
+  await page.getByLabel('Exit on outside click').check();
+  await page.getByRole('button', { name: 'Quantity', exact: true }).click();
+  const quantity = page.getByRole('textbox', { name: 'Quantity', exact: true });
+  await expect(quantity).toBeFocused();
+  await quantity.fill('41.5');
+  await page.getByRole('button', { name: 'Layer title', exact: true }).click();
+  await expect(page.getByRole('textbox', { name: 'Layer title', exact: true })).toBeFocused();
+  await expect(quantity).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Quantity', exact: true })).toContainText('41.5');
+  await expect(stack(page)).toHaveText('root → textbox');
+  await page.keyboard.press('Escape');
+  await expect(stack(page)).toHaveText('root');
+});
+
+/** Size, position and colors of every Keyflow button that is on screen in both states. */
+const looks = (page: Page) => page.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLElement>('button')]
+  .filter((button) => button.querySelector(':scope > .button') && !button.closest('.keyflow-textbox') && button.getClientRects().length)
+  .map((button, index) => {
+    const color = (selector: string) => { const node = button.querySelector(selector); return node && getComputedStyle(node).backgroundColor; };
+    const { width, height } = button.getBoundingClientRect(), content = button.querySelector('.content');
+    return [`${index} ${content?.textContent?.trim()}`, { width: Math.round(width), height: Math.round(height), content: color('.content'), text: content && getComputedStyle(content).color,
+      // A hover button's keypath floats over it and shows only on hover.
+      ...(button.querySelector('.button.overlay') ? {} : { keypath: color('.pending_route, .reserved_route'), keypathWidth: Math.round(button.querySelector('.route')?.getBoundingClientRect().width ?? 0) }) }];
+  })));
+
+for (const path of ['/', '/controls', '/menus']) {
+  test(`editing on ${path} changes nothing about the other buttons but their keypath text`, async ({ page }) => {
+    await page.goto(path);
+    if (path === '/menus') {
+      // Room for the open editor: a menu that starts to scroll gains paging keys, which renumbers its items.
+      await page.setViewportSize({ width: 1000, height: 1600 });
+      // The open editor is wider than its button, which would stretch the column's other items.
+      await page.addStyleTag({ content: '.subkeyframe-panel .subkeyframe-panel { width: 400px; }' });
+      await page.getByRole('button', { name: 'File', exact: true }).click();
+      await page.getByRole('button', { name: 'Custom submenu', exact: true }).click();
+    }
+    const name = { '/': 'Keyboard text editor', '/controls': 'Layer title', '/menus': 'Menu notes' }[path]!;
+    const entry = page.getByRole('button', { name, exact: true });
+    await entry.scrollIntoViewIfNeeded();
+    await page.mouse.move(0, 0);
+    const before = await looks(page);
+    expect(Object.values(before).filter(({ keypathWidth }) => (keypathWidth ?? 0) > 0).length).toBeGreaterThan(1);
+    await entry.evaluate((element: HTMLElement) => element.click());
+    await expect(page.getByRole('textbox', { name, exact: true })).toBeFocused();
+    await expect.poll(() => looks(page)).toEqual(before);
+    // The kept space belongs to its button: hidden with it, never showing through.
+    await expect(page.locator('.masked .reserved_route').first()).toHaveCSS('visibility', 'visible');
+    await page.evaluate(() => { document.body.style.visibility = 'hidden'; });
+    await expect(page.locator('.masked .reserved_route').first()).toHaveCSS('visibility', 'hidden');
+    await page.evaluate(() => { document.body.style.visibility = ''; });
+    await page.getByRole('textbox', { name, exact: true }).focus();
+    await page.keyboard.press('Escape');
+    await expect.poll(() => looks(page)).toEqual(before);
+  });
+}

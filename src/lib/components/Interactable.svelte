@@ -9,7 +9,7 @@
   import { create_repeater, type RepeatOption } from '../repeat.js';
 
   import type { InputToken } from '../stores/input.js';
-  import { active_input_frame } from '../input-frames.js';
+  import { active_input_frame, claim_pointer, pointer_input_frame } from '../input-frames.js';
   import { get_input_frame } from '../input-frame-context.js';
   const frame = get_input_frame();
   /**
@@ -53,7 +53,10 @@
     // Without a press of its own, as from assistive technology: one step.
     if (typeof repeat === 'object' && repeat.step) repeat.step(1); else on_close?.();
   };
-  const pressed_down: NonNullable<InteractionHandlers['on_pressed_down']> = (event) => { repeater.start(repeat); (on_pressed_down ?? on_enter)?.(event); };
+  const pressed_down: NonNullable<InteractionHandlers['on_pressed_down']> = (event) => {
+    // A repeating press acts at once, so a text box being edited finishes now rather than at the click.
+    if (repeat && event.source === 'pointer') claim_pointer(frame);
+    repeater.start(repeat); (on_pressed_down ?? on_enter)?.(event); };
   const pressed_up: NonNullable<InteractionHandlers['on_pressed_up']> = (event) => { repeater.stop(); (on_pressed_up ?? on_exit)?.(event); };
   let internalToken = $state<InputToken>({
     priority: 0,
@@ -125,7 +128,8 @@
 
 {#if children}
   <button type="button" bind:this={element} aria-label={label} title={label}
-    use:interaction={{ controller: myToken ? input_token_interaction(myToken) : undefined, disabled: disabled || $active_input_frame !== frame }} disabled={disabled || $active_input_frame !== frame}
+    use:interaction={{ controller: myToken ? input_token_interaction(myToken) : undefined, disabled: disabled || $pointer_input_frame !== frame }} disabled={disabled || $pointer_input_frame !== frame}
+    tabindex={$active_input_frame === frame ? undefined : -1}
     use:glideAction={{ glide, terminal, frame, disabled, trigger: (event) => { if (!disabled && myToken) frame.trigger(myToken, { source: 'pointer', pointer_type: event.pointer_type, pointer_id: event.pointer_id, original_event: event.original_event }); } }}
     onclick={() => { if (!disabled && myToken) frame.trigger(myToken, false); }} class="inline cursor-pointer">
     {@render children?.()}

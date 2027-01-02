@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **Changed:** controls in a frame that does not take the keys keep their size, tint and color. Only the keypath's text is hidden, for automatic and fixed shortcuts alike; exits keep their ⎋. New `keep_keypath` prop on `StaticButton`. See [masked controls](input-frames-and-keyboards.md#masked-controls).
+- **Changed:** editing a `TextBox`, `LineTextBox` or `NumberBox` locks only the keypaths of the frame below, which are hidden. Its buttons, sliders, menus and other text boxes still work by mouse and touch, in one press: editing finishes first, with `onexit`, and then the control acts. New: `create_input_frame({ keyboard_only })`, `pointer_input_frame`, `get_pointer_input_frame`, `claim_pointer` and `set_pointer_yield`. See [input frames](input-frames-and-keyboards.md#routing-and-interactivity-guarantees).
 - `Icon` gains `refresh` (an arrow around a circle) and `clock`.
 - **Changed:** the default box size is three times the reader's root font size (`3rem`) instead of 48px, so it follows the browser's font size setting. It is still 48px at the usual 16px. `minBox` and saved sizes are unchanged.
 - **Changed:** the default font for text and keypaths is Noto Sans instead of Noto Sans Mono, which stays bundled for code and as a choice. New exports `mono_font_family` and `mono_font_stack`; `default_font_family`, `default_font_stack` and `font_stack`'s fallbacks now name Noto Sans. To keep the old look, set `fonts: { text: mono_font_stack, keypath: mono_font_stack }`.

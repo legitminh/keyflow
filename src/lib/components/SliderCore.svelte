@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
-  import { active_input_frame } from '../input-frames.js';
+  import { active_input_frame, claim_pointer, pointer_input_frame } from '../input-frames.js';
   import { get_input_frame } from '../input-frame-context.js';
   import { normalize_slider_value, wrap_value, type SliderCoreProps, type SliderDirection } from '../slider.js';
   import { glide as glideAction } from '../actions/glide.js';
@@ -12,7 +12,7 @@
     orientation = 'horizontal', disabled = false, label = 'slider', valueText,
     onchange, glide = false, terminal = false, class: className = '' }: SliderCoreProps = $props();
   const frame = get_input_frame();
-  const enabled = $derived(!disabled && $active_input_frame === frame);
+  const enabled = $derived(!disabled && $pointer_input_frame === frame);
   const rate = $derived(speed ?? (max - min) / 2);
   let element: HTMLDivElement;
   let pointer: number | undefined;
@@ -63,6 +63,7 @@
   export function start(side: SliderDirection) {
     if (!enabled || pointer !== undefined || held.has(side)) return;
     if (side !== -1 && side !== 1) throw new RangeError('Slider direction must be -1 or 1');
+    claim_pointer(frame);
     held.add(side);
     pauseResize();
     shift(direction());
@@ -118,6 +119,7 @@
     if (!enabled || pointer !== undefined) return false;
     const { center, radius } = thumb();
     if (!glide_enters_circle(from, to, center, radius)) return false;
+    claim_pointer(frame);
     stop();
     bound = dragging = true;
     pauseResize();
@@ -136,6 +138,7 @@
   function press(event: PointerEvent) {
     if (!enabled || pointer !== undefined || event.button !== 0) return;
     event.preventDefault();
+    claim_pointer(frame);
     stop();
     pointer = event.pointerId;
     dragging = true;
@@ -150,7 +153,7 @@
     if (value !== next) untrack(() => apply(next));
   });
   $effect(() => {
-    enabled; min; max; step; orientation; loop;
+    enabled; $active_input_frame; min; max; step; orientation; loop;
     if (!Number.isFinite(rate) || rate < 0) throw new RangeError('Slider speed must be finite and nonnegative');
     untrack(cancel);
   });
@@ -159,7 +162,7 @@
 
 <svelte:window onblur={cancel} />
 <svelte:document onvisibilitychange={() => { if (document.hidden) cancel(); }} />
-<div bind:this={element} role="slider" tabindex={enabled ? 0 : -1}
+<div bind:this={element} role="slider" tabindex={enabled && $active_input_frame === frame ? 0 : -1}
   aria-label={label} aria-valuemin={min} aria-valuemax={max} aria-valuenow={value}
   aria-valuetext={valueText?.(value)} aria-orientation={orientation} aria-disabled={!enabled}
   class="keyflow-slider-core {orientation} {className}" class:dragging

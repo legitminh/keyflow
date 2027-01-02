@@ -1,6 +1,6 @@
 import { input_token_interaction, type InteractionHandlers, type InteractionDetails } from './interaction.js';
 import { cancel_key_interactions } from './stores/key-interactions.js';
-import { get, writable } from 'svelte/store';
+import { derived, get, writable, type Readable } from 'svelte/store';
 import {
   create_input_frame_state, root_input_state, select_input_frame_state,
   reserve_input_keys, register_input_token, unregister_input_token, update_input_token,
@@ -17,6 +17,8 @@ export interface InputFrameController {
   readonly name: string;
   readonly input: InputFrameState;
   readonly static_input: StaticInputManager;
+  /** Takes only the keyboard: controls in the frame below lose their keypaths but still work by mouse and touch. */
+  readonly keyboard_only: boolean;
   /** Alias for input_frame_manager.push(this). */
   activate(): void;
   /** Remove this frame and every frame above it from the stack. Bindings are retained. */
@@ -39,7 +41,8 @@ class Frame implements InputFrameController {
     readonly name: string,
     readonly input: InputFrameState,
     readonly static_input: StaticInputManager,
-    private readonly isRoot = false
+    private readonly isRoot = false,
+    readonly keyboard_only = false
   ) {}
   activate() {
     if (this.isRoot) input_frame_manager.reset();
@@ -75,13 +78,41 @@ const active = writable(root_input_frame);
 export const active_input_frame = { subscribe: active.subscribe };
 export const get_active_input_frame = () => get(active);
 
+const pointer_frame = (frames: readonly InputFrameController[]) => {
+  let index = frames.length - 1;
+  while (index > 0 && frames[index].keyboard_only) index--;
+  return frames[index];
+};
+/** The frame whose controls take the mouse and touch: the active one, or the one below frames that take only the keyboard. */
+export const pointer_input_frame: Readable<InputFrameController> = derived(stackStore, pointer_frame);
+export const get_pointer_input_frame = () => pointer_frame(stack);
+
+const pointer_yields = new WeakMap<InputFrameController, () => void>();
+/** What a keyboard-only frame does when a control below it is pressed: finish, or stay and take the keys back. */
+export function set_pointer_yield(frame: InputFrameController, yields: () => void) { pointer_yields.set(frame, yields); }
+/**
+ * A mouse or touch is about to act on a control of `frame`. Keyboard-only frames above it finish first (a text
+ * box commits its text), so the action sees their result. False when the frame does not take the pointer.
+ */
+export function claim_pointer(frame: InputFrameController): boolean {
+  while (get(active) !== frame) {
+    if (get_pointer_input_frame() !== frame) return false;
+    const top = get(active);
+    pointer_yields.get(top)?.();
+    if (get(active) === top) return true;
+  }
+  return true;
+}
+
 function trigger(frame: InputFrameController, token: ActionToken, details: InteractionDetails | false = {}): boolean {
-  if (get(active) !== frame) return false;
+  // Only a pointer reaches below a keyboard-only frame; `false` is a DOM control that owns its press.
+  const pointer = details === false || details.source === 'pointer';
+  if (pointer ? !claim_pointer(frame) : get(active) !== frame) return false;
   const lifecycle = input_token_interaction(token);
   if (details !== false && !lifecycle.has('press')) {
     lifecycle.enter({ ...details, kind: 'press' });
     lifecycle.exit('press');
-    if (get(active) !== frame) return false;
+    if ((pointer ? get_pointer_input_frame() : get(active)) !== frame) return false;
   }
   flash_input_token(token);
   token.on_close();
@@ -168,11 +199,11 @@ export function configure_input_frames(next: ShortcutPlatform) {
   platformStore.set(next);
 }
 
-export function create_input_frame(options: { name?: string } = {}): InputFrameController {
+export function create_input_frame(options: { name?: string; keyboard_only?: boolean } = {}): InputFrameController {
   const input = create_input_frame_state();
   const manager = new StaticInputManager((owner, keys) => reserve_input_keys(owner, keys, input));
   manager.configure(platform);
-  const frame = new Frame(options.name ?? 'input-frame', input, manager);
+  const frame = new Frame(options.name ?? 'input-frame', input, manager, false, options.keyboard_only);
   frames.add(frame);
   return frame;
 }

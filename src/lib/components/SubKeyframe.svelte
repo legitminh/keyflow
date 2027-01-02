@@ -2,12 +2,12 @@
   import { onMount, onDestroy, tick, untrack, type Snippet } from 'svelte';
   import { get } from 'svelte/store';
   import { SvelteSet } from 'svelte/reactivity';
-  import { active_input_frame, create_input_frame, input_frame_manager } from '../input-frames.js';
+  import { active_input_frame, create_input_frame, get_pointer_input_frame, input_frame_manager, pointer_input_frame } from '../input-frames.js';
   import { get_input_frame } from '../input-frame-context.js';
   import { create_static_token } from '../stores/static-input.js';
   import { input_token_interaction, type InteractionHandlers } from '../interaction.js';
   import type { InputToken } from '../stores/input.js';
-  import type { Shortcut } from '../shortcuts.js';
+  import { is_escape, type Shortcut } from '../shortcuts.js';
   import type { SubKeyframeContext, SubKeyframeItem } from '../subkeyframe.js';
   import { interaction } from '../actions/interaction.js';
   import { glide as glideAction } from '../actions/glide.js';
@@ -75,7 +75,8 @@
   const visibleItems = new SvelteSet<string | SubKeyframeItem>();
   let parentScroll: { node: HTMLElement; top: number; left: number } | undefined;
   let menuOverflows = $state(false), menuPages = $state(false);
-  const active = $derived($active_input_frame === frame);
+  /** This menu's controls can be used: it is on top, or only a text box being edited is above it. */
+  const active = $derived($pointer_input_frame === frame);
   const handlers = () => ({ on_pressed_down, on_pressed_up, on_cursor_enter, on_cursor_exit, on_enter, on_exit });
   const entry = create_static_token(() => { void enter(); });
   const automatic: InputToken = { priority: 0, on_close: () => { void enter(); } };
@@ -93,7 +94,7 @@
 
   /** Open only from the active parent frame. Repeated entry is harmless. */
   export async function enter() {
-    if (!mounted || disabled || included || get(active_input_frame) !== parent) return;
+    if (!mounted || disabled || included || get_pointer_input_frame() !== parent) return;
     opener = trigger ?? (document.activeElement instanceof HTMLElement && document.activeElement !== document.body
       ? document.activeElement : undefined);
     const scroller = root.parentElement?.closest<HTMLElement>('[data-keyflow-scroll-viewport]');
@@ -167,7 +168,7 @@
     untrack(() => {
       if (unavailable || !requested) exit();
       else if (!included) {
-        if (get(active_input_frame) === parent) void enter();
+        if (get_pointer_input_frame() === parent) void enter();
         else open = false;
       }
     });
@@ -244,11 +245,11 @@
   <section id={panelId} class="subkeyframe-panel" aria-label={label} tabindex="-1" bind:this={panel}>
     <Camera class="subkeyframe-viewport" worldClass="subkeyframe-world" camera={menuCamera}>
 {#if presentation === 'overlay'}<p class="subkeyframe-title">{label}</p>{/if}
-    <button type="button" class="subkeyframe-back subkeyframe-back-top" aria-label={backLabel} title={backLabel} disabled={!active}
+    <button type="button" class="subkeyframe-back subkeyframe-back-top" aria-label={backLabel} title={backLabel} disabled={!active} tabindex={$active_input_frame === frame ? undefined : -1}
       use:interaction={{ controller: input_token_interaction(back), disabled: !active }}
       onclick={() => frame.trigger(back, false)}>
       {#snippet topBackContent()}<ExitSymbol keys={exitTrigger} />{/snippet}
-      {#if exitTrigger !== null}<StaticButtonDisplay token={back} children={topBackContent} />{:else}<ExitSymbol keys={null} />{/if}
+      {#if exitTrigger !== null}<StaticButtonDisplay token={back} keep_keypath={is_escape(exitTrigger)} children={topBackContent} />{:else}<ExitSymbol keys={null} />{/if}
     </button>
     {#if items.length}
       <ul class="subkeyframe-items">
@@ -272,11 +273,11 @@
     {/if}
     {@render children?.(context)}
     {#if menuOverflows}
-      <button type="button" class="subkeyframe-back subkeyframe-back-bottom" aria-label={backLabel} title={backLabel} disabled={!active}
+      <button type="button" class="subkeyframe-back subkeyframe-back-bottom" aria-label={backLabel} title={backLabel} disabled={!active} tabindex={$active_input_frame === frame ? undefined : -1}
         use:interaction={{ controller: input_token_interaction(back), disabled: !active }}
         onclick={() => frame.trigger(back, false)}>
         {#snippet bottomBackContent()}<ExitSymbol keys={exitTrigger} />{/snippet}
-        {#if exitTrigger !== null}<StaticButtonDisplay token={back} children={bottomBackContent} />{:else}<ExitSymbol keys={null} />{/if}
+        {#if exitTrigger !== null}<StaticButtonDisplay token={back} keep_keypath={is_escape(exitTrigger)} children={bottomBackContent} />{:else}<ExitSymbol keys={null} />{/if}
       </button>
     {/if}
     </Camera>
@@ -287,9 +288,10 @@
 <div class="keyflow-subkeyframe {className}" bind:this={root}>
   {#if showTrigger}
     <button type="button" class="subkeyframe-trigger" bind:this={trigger} aria-label={label}
-      aria-expanded={open} aria-controls={panelId} disabled={disabled || (!open && $active_input_frame !== parent)}
+      aria-expanded={open} aria-controls={panelId} disabled={disabled || (!open && $pointer_input_frame !== parent)}
+      tabindex={open || $active_input_frame === parent ? undefined : -1}
       use:visibility={{ onFullyVisible: () => triggerVisible = true, onHidden: () => triggerVisible = false }}
-      use:interaction={{ controller: input_token_interaction(triggerToken), disabled: disabled || (!open && $active_input_frame !== parent) }}
+      use:interaction={{ controller: input_token_interaction(triggerToken), disabled: disabled || (!open && $pointer_input_frame !== parent) }}
       use:glideAction={{ glide, terminal, frame: open ? undefined : parent, disabled: disabled || open,
         trigger: (event) => { if (!included) parent.trigger(triggerToken, { source: 'pointer', pointer_type: event.pointer_type, pointer_id: event.pointer_id, original_event: event.original_event }); } }}
       onclick={() => { if (included) exit(); else parent.trigger(triggerToken, false); }}>

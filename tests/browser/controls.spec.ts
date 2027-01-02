@@ -204,9 +204,10 @@ for (const name of ['Hover action', 'Positional hover action']) {
     await button.click();
     await expect(page.getByLabel('Hover activations')).toHaveText('Hover actions: 3');
     await page.getByRole('button', { name: 'Native API opener', exact: true }).click();
-    await expect(button).toBeDisabled();
-    await button.dispatchEvent('click');
-    await expect(page.getByLabel('Hover activations')).toHaveText('Hover actions: 3');
+    // Editing locks the keypath, not the button.
+    await expect(button.locator('.pending_route')).toHaveCount(0);
+    await button.click();
+    await expect(page.getByLabel('Hover activations')).toHaveText('Hover actions: 4');
   });
 }
 

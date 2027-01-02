@@ -8,7 +8,7 @@
   import { shortcut_parts, type Shortcut } from '../shortcuts.js';
   import { create_static_token, type StaticFire, type StaticInputToken } from '../stores/static-input.js';
 
-  import { active_input_frame } from '../input-frames.js';
+  import { active_input_frame, claim_pointer, pointer_input_frame } from '../input-frames.js';
   import { get_input_frame, get_static_prefix } from '../input-frame-context.js';
   const frame = get_input_frame();
   const prefix = get_static_prefix();
@@ -28,7 +28,7 @@
   onDestroy(() => repeater.destroy());
   const token = create_static_token(() => { if (!repeat || !repeater.consume()) activate(); });
   token.on_enter = (event) => on_enter?.(event);
-  token.on_pressed_down = (event) => { repeater.start(repeat); (on_pressed_down ?? on_enter)?.(event); };
+  token.on_pressed_down = (event) => { if (repeat && event.source === 'pointer') claim_pointer(frame); repeater.start(repeat); (on_pressed_down ?? on_enter)?.(event); };
   token.on_pressed_up = (event) => { repeater.stop(); (on_pressed_up ?? on_exit)?.(event); };
   token.on_cursor_enter = (event) => (on_cursor_enter ?? on_enter)?.(event);
   token.on_cursor_exit = (event) => (on_cursor_exit ?? on_exit)?.(event);
@@ -44,10 +44,11 @@
   });
 </script>
 
-<button type="button" use:interaction={{ controller: input_token_interaction(token), disabled: disabled || $active_input_frame !== frame }} disabled={disabled || $active_input_frame !== frame}
+<button type="button" use:interaction={{ controller: input_token_interaction(token), disabled: disabled || $pointer_input_frame !== frame }} disabled={disabled || $pointer_input_frame !== frame}
+  tabindex={$active_input_frame === frame ? undefined : -1}
   use:glideAction={{ glide, terminal, frame, disabled, trigger: (event) => { if (!disabled) frame.trigger(token, { source: 'pointer', pointer_type: event.pointer_type, pointer_id: event.pointer_id, original_event: event.original_event }); } }}
   onclick={() => { if (!disabled) frame.trigger(token, false); }} class="inline cursor-pointer"
   aria-label={label} title={label} aria-describedby={descriptionId}>
   {@render children?.()}
 </button>
-<span id={descriptionId} hidden>{$active_input_frame === frame ? `Shortcut: ${$description.label}` : 'Inactive input frame'}</span>
+<span id={descriptionId} hidden>{$active_input_frame === frame ? `Shortcut: ${$description.label}` : $pointer_input_frame === frame ? 'Shortcut off while typing' : 'Inactive input frame'}</span>

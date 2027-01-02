@@ -97,6 +97,7 @@ export {
 export { default as InputFrame } from './components/InputFrame.svelte';
 export {
   create_input_frame, root_input_frame, active_input_frame, get_active_input_frame, input_frame_manager,
+  pointer_input_frame, get_pointer_input_frame, claim_pointer, set_pointer_yield,
   input_platform, get_input_platform,
   type InputFrameController
 } from './input-frames.js';

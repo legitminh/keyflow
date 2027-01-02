@@ -6,6 +6,7 @@
   import type { InteractionHandlers } from '../interaction.js';
   import type { Shortcut } from '../shortcuts.js';
   import ExitSymbol from './ExitSymbol.svelte';
+  import { is_escape } from '../shortcuts.js';
   import { say } from '../stores/language.svelte.js';
   import Interactable from './Interactable.svelte';
   import StaticButton from './StaticButton.svelte';
@@ -24,5 +25,5 @@
 {#if keys === null}
   <Interactable registered={false} {label} {disabled} {on_close} {...handlers}><ExitSymbol {keys} /></Interactable>
 {:else}
-  <StaticButton {keys} {label} {disabled} {registered} {on_close} {...handlers}><ExitSymbol {keys} /></StaticButton>
+  <StaticButton keep_keypath={is_escape(keys)} {keys} {label} {disabled} {registered} {on_close} {...handlers}><ExitSymbol {keys} /></StaticButton>
 {/if}

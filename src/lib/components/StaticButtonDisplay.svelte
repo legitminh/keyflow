@@ -9,8 +9,10 @@
   import { get_input_frame } from '../input-frame-context.js';
   const frame = get_input_frame();
   const { static_input } = frame;
-  let { token, children, flood = false, overlay = false }: {
+  let { token, children, flood = false, overlay = false, keep_keypath = false }: {
     token?: StaticInputToken; children?: Snippet; flood?: boolean; overlay?: boolean;
+    /** The keypath is the button's own symbol, as on an exit, so it shows even while another frame takes the keys. */
+    keep_keypath?: boolean;
   } = $props();
   let activation = $derived(input_token_activation(token));
   let activated = $derived($active_input_frame === frame && $activation);
@@ -26,11 +28,14 @@
   });
   let matched = $derived(count > 0);
   let entered = $derived($description.labels.slice(0, count).join(''));
-  let pending = $derived($active_input_frame === frame ? $description.labels.slice(count).join('') : '');
+  // Another frame takes the keys: only the keypath's text goes, and its space and color stay.
+  let masked = $derived($active_input_frame !== frame && !keep_keypath);
+  let pending = $derived(masked ? '' : $description.labels.slice(count).join(''));
+  let reserved = $derived(masked ? $description.labels.slice(count).join('') : '');
   // A hold binding stays complete while deeper keys of its layer are pressed.
   let complete = $derived(matched && count === $description.labels.length && ($description.fire === 'hold' || $progress.complete));
   // Recomputed from the cached description, never by scanning other controls.
   let hue = $derived($description.keys.length ? shortcut_color_hue($description.keys, $description.color_index) : undefined);
 </script>
 
-<ShortcutDisplay {activated} {entered} {pending} {complete} {hue} floods={flood} {overlay} {children} />
+<ShortcutDisplay {activated} {entered} {pending} {complete} {hue} {masked} {reserved} floods={flood} {overlay} {children} />

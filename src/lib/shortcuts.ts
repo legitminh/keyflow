@@ -9,6 +9,12 @@ export const key_symbols: Readonly<Record<string, string>> = Object.freeze({
 });
 /** The symbol of every control that leaves a pane, the same as the Escape key's. */
 export const exit_symbol = key_symbols.escape;
+/** Whether a shortcut is the Escape key alone, which exits draw as their symbol. */
+export function is_escape(keys: Shortcut | null) {
+  if (keys === null) return false;
+  const parts = parse_shortcut(shortcut_parts(keys));
+  return parts.length === 1 && parts[0] === 'escape';
+}
 
 export function detect_shortcut_platform(): ShortcutPlatform {
   if (typeof navigator === 'undefined') return 'windows';

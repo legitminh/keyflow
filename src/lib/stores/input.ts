@@ -11,11 +11,12 @@ export const _map_numeric_route = writable<Map<InputToken, number[]>>(new Map())
 export const map_key_route = { subscribe: _map_key_route.subscribe };
 export const map_numeric_route = { subscribe: _map_numeric_route.subscribe };
 /** Length of the longest automatic keypath in the active frame (0 when none are assigned). */
-export const keypath_width = derived(_map_key_route, (routes) => {
+export const keypath_width = derived(_map_key_route, longest_keypath);
+function longest_keypath(routes: Map<InputToken, string[]>) {
   let width = 0;
   for (const labels of routes.values()) width = Math.max(width, labels.join('').length);
   return width;
-});
+}
 /** Cached positions for display colors; never scan the token list while rendering. */
 export const map_input_index = writable<Map<InputToken, number>>(new Map());
 export const _list_input_token = writable<InputToken[]>([]);
@@ -38,7 +39,9 @@ export const root_input_state = create_input_frame_state();
 let activeState = root_input_state;
 
 export function select_input_frame_state(frame: InputFrameState) {
+  const masked = activeState;
   activeState = frame;
+  masked_changed(masked);
   _list_input_token.set([...frame.ordered]);
   if (!refresh_reservations()) rebuild_routes();
 }
@@ -56,8 +59,15 @@ const compare = (a: InputToken, b: InputToken) => a.priority - b.priority;
 /** O(n * route length), only when registration, ordering, or the alphabet changes. */
 function rebuild_routes() {
   cancel_key_interactions();
-  const tokens = get(_list_input_token);
-  const keys = get(_available_keys);
+  const { numeric, labels, indices } = assign_routes(get(_list_input_token), get(_available_keys));
+  map_input_index.set(indices);
+  _map_numeric_route.set(numeric);
+  _map_key_route.set(labels);
+  reset_key_strokes();
+}
+
+interface InputRoutes { numeric: Map<InputToken, number[]>; labels: Map<InputToken, string[]>; indices: Map<InputToken, number>; width: number }
+function assign_routes(tokens: readonly InputToken[], keys: readonly string[]): InputRoutes {
   let length = keys.length >= 2 || keys.length === 1 && tokens.length === 1 ? 1 : 0;
   if (keys.length >= 2) {
     for (let capacity = keys.length; capacity < tokens.length; capacity *= keys.length) length++;
@@ -77,10 +87,27 @@ function rebuild_routes() {
     numeric.set(token, route);
     labels.set(token, route.map((digit) => keys[digit]));
   });
-  map_input_index.set(indices);
-  _map_numeric_route.set(numeric);
-  _map_key_route.set(labels);
-  reset_key_strokes();
+  return { numeric, labels, indices, width: longest_keypath(labels) };
+}
+
+// A masked frame's keypaths cannot be typed, but its controls keep the space and color they have with
+// them. They are assigned on demand, once per change, by the same rules as the active frame's.
+let maskedRoutes = new WeakMap<InputFrameState, InputRoutes>();
+const _masked_revision = writable(0);
+/** Changes whenever what `masked_input_routes` returns may have changed. */
+export const masked_revision = { subscribe: _masked_revision.subscribe };
+function masked_changed(frame?: InputFrameState) {
+  if (frame) maskedRoutes.delete(frame);
+  _masked_revision.update((revision) => revision + 1);
+}
+/** The keypaths a masked frame's controls will have when it is active again. */
+export function masked_input_routes(frame: InputFrameState): InputRoutes {
+  let routes = maskedRoutes.get(frame);
+  if (!routes) {
+    const reserved = new Set([...frame.reservations.values()].flat());
+    maskedRoutes.set(frame, routes = assign_routes(frame.ordered, configuredKeys.filter((key) => !reserved.has(key))));
+  }
+  return routes;
 }
 
 function update_alphabet() {
@@ -99,7 +126,7 @@ export function reserve_input_keys(owner: object, keys: readonly string[], frame
   const next = [...new Set(keys.filter((key) => key.length === 1).map((key) => key.toLowerCase()))];
   if (next.length) frame.reservations.set(owner, next);
   else frame.reservations.delete(owner);
-  if (frame !== activeState) return;
+  if (frame !== activeState) return masked_changed(frame);
   for (const key of previous) {
     const count = reservedCounts.get(key)! - 1;
     if (count) reservedCounts.set(key, count);
@@ -122,7 +149,7 @@ export const register_input_token = (token: InputToken, frame: InputFrameState) 
   const next = [...frame.ordered];
   insert_sorted(next, token, compare);
   frame.ordered = next;
-  if (frame !== activeState) return;
+  if (frame !== activeState) return masked_changed(frame);
   _list_input_token.set(next);
   rebuild_routes();
 };
@@ -131,7 +158,7 @@ export const unregister_input_token = (token: InputToken, frame: InputFrameState
   if (!frame.tokens.delete(token)) return;
   input_token_interaction(token).cancel('unregistered');
   frame.ordered = frame.ordered.filter((item) => item !== token);
-  if (frame !== activeState) return;
+  if (frame !== activeState) return masked_changed(frame);
   _list_input_token.set(frame.ordered);
   rebuild_routes();
 };
@@ -151,7 +178,7 @@ export const update_input_token = (token: InputToken, priority: number, frame: I
   if (frame === activeState) {
     _list_input_token.set(next);
     rebuild_routes();
-  }
+  } else masked_changed(frame);
   return next;
 };
 
@@ -198,6 +225,8 @@ export function set_available_keys(keys: readonly string[]) {
   }
   cancel_key_interactions();
   configuredKeys = normalized;
+  maskedRoutes = new WeakMap();
+  masked_changed();
   update_alphabet();
   reset_key_strokes();
 }
